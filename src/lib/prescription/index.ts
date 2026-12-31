@@ -3,36 +3,71 @@ import medicinInstructionService from "@src/lib/medicinInstruction";
 import Prescription from "@src/model/Prescription";
 import { ICreateMedicinInput, IUpdateMedicinInput } from "@src/types/medicinInstruction";
 import { ICreatePrescriptionInput, IUpdatePrescriptionInput } from "@src/types/prescription";
+import { AuthUser } from "@src/types/auth";
 import error from "@src/utils/error";
 
-const create = async ({ problem, appointmentID }: ICreatePrescriptionInput) => {
+type Actor = { user: AuthUser };
+
+const findAppointment = async (prescriptionId: unknown) => {
+  const appointment = await appointmentService.findByPrescription(prescriptionId);
+  if (!appointment) throw error(404, "Not Found", "Prescription not found");
+  return appointment;
+};
+
+/** Only the doctor of the prescription's appointment may write it. */
+const assertDoctor = async (prescriptionId: unknown, user: AuthUser) => {
+  const appointment = await findAppointment(prescriptionId);
+  await appointmentService.findForDoctor(appointment._id, user);
+};
+
+const create = async ({ user, problem, appointmentID }: ICreatePrescriptionInput & Actor) => {
+  const appointment = await appointmentService.findForDoctor(appointmentID, user);
+  if (appointment.prescription) throw error(400, "Bad Request", "Already create an prescription");
+
   const prescription = await Prescription.create({ problem } as object);
-  if (await appointmentService.findPrescriptionId(appointmentID)) {
-    throw error(400, "Bad Request", "Already create an prescription");
-  }
   await appointmentService.setPrescription(appointmentID, prescription._id);
   return prescription;
 };
 
-const findItemById = (id: string) => Prescription.findById(id).populate("medicinInstructions");
+const findItemById = async ({ id, user }: { id: string } & Actor) => {
+  const appointment = await findAppointment(id);
+  await appointmentService.findForParticipant(appointment._id, user);
+  return Prescription.findById(id).populate("medicinInstructions");
+};
 
-const updateItem = async (id: string, { updatedData }: IUpdatePrescriptionInput) => {
+const updateItem = async ({ id, user, updatedData }: IUpdatePrescriptionInput & { id: string } & Actor) => {
+  await assertDoctor(id, user);
   await Prescription.findByIdAndUpdate(id, { $set: updatedData as object });
 };
 
-const removeItem = async (id: string) => {
+const removeItem = async ({ id, user }: { id: string } & Actor) => {
+  await assertDoctor(id, user);
   await Prescription.findByIdAndDelete(id);
 };
 
-const addMedicine = async ({ prescriptionID, ...data }: ICreateMedicinInput) => {
+/** The prescription a medicine belongs to must be the doctor's own. */
+const assertMedicineDoctor = async (medicineId: string, user: AuthUser) => {
+  const prescription = await Prescription.findOne({ medicinInstructions: medicineId });
+  if (!prescription) throw error(404, "Not Found", "Medicine not found");
+  await assertDoctor(prescription._id, user);
+};
+
+const addMedicine = async ({ user, prescriptionID, ...data }: ICreateMedicinInput & Actor) => {
+  await assertDoctor(prescriptionID, user);
   const medicine = await medicinInstructionService.create(data);
   await Prescription.findByIdAndUpdate(prescriptionID, { $push: { medicinInstructions: medicine._id } });
   return medicine;
 };
 
-const updateMedicine = (id: string, data: IUpdateMedicinInput) => medicinInstructionService.updateItem(id, data);
+const updateMedicine = async ({ id, user, data }: { id: string; data: IUpdateMedicinInput } & Actor) => {
+  await assertMedicineDoctor(id, user);
+  return medicinInstructionService.updateItem(id, data);
+};
 
-const removeMedicine = (id: string) => medicinInstructionService.removeItem(id);
+const removeMedicine = async ({ id, user }: { id: string } & Actor) => {
+  await assertMedicineDoctor(id, user);
+  await medicinInstructionService.removeItem(id);
+};
 
 const prescriptionService = {
   create,

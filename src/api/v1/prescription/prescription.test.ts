@@ -74,3 +74,24 @@ describe("medicine instructions", () => {
     expect(await MedicinInstruction.findById(medicineId)).toBeNull();
   });
 });
+
+describe("people who are not part of the appointment", () => {
+  it("cannot read or write", async () => {
+    const otherDoctor = await account("doctor", "otherDoctor");
+    const stranger = await account("patient", "stranger");
+    expect((await read(stranger)).status).toBe(403);
+    for (const act of [create, update.bind(null, { advice: "x" }), remove, addMedicine, updateMedicine, removeMedicine]) {
+      expect((await act(otherDoctor)).status).toBe(403);
+    }
+    expect(await saved()).toMatchObject({ advice: "" });
+    expect((await saved()).medicinInstructions).toHaveLength(1);
+  });
+
+  it("ignores fields outside the form, and keeps no orphan", async () => {
+    await update({ ref: "zzz", medicinInstructions: [] }).expect(200);
+    expect((await saved()).ref).not.toBe("zzz");
+    expect((await saved()).medicinInstructions).toHaveLength(1);
+    await request(app).post("/api/prescriptions").set(doctor.auth).send({ appointmentID: appointmentId }).expect(400);
+    expect(await Prescription.countDocuments()).toBe(1);
+  });
+});

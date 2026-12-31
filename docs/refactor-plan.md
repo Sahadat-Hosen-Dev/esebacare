@@ -19,7 +19,7 @@ with `// @ts-nocheck` are typed when their feature is moved.
 | 6 | patient | - | no owner check | done |
 | 7 | doctor | - | public list shows patient details; doctor can set own `isValid`; no owner check; monthly check never fails | done |
 | 8 | appointment, applyForAppointment | doctor, patient | no owner check | done |
-| 9 | prescription, medicinInstruction | appointment | no owner check | todo |
+| 9 | prescription, medicinInstruction | appointment | no owner check | done |
 | 10 | testRecommendation | appointment | no owner check | todo |
 | 11 | blog | - | upload errors crash the handler | todo |
 | 12 | healthHub | appointment | public list shows NID and payment number; update sets `pharmacyImage` twice and rejects a hub's own NID as taken; `refAppointments` filters in memory | todo |
@@ -81,3 +81,7 @@ with `// @ts-nocheck` are typed when their feature is moved.
 - Appointments are visible to their patient, doctor and referring health hub; admins see all.
 - Only the appointment's doctor accepts, completes or turns down.
 - Removed: `POST /api/appointment`, `POST` and `PATCH /api/applyForAppointments` (bookings without payment).
+
+## Changed in step 9
+- Only the appointment's doctor writes prescriptions and medicines; the people in the appointment read them.
+- An update takes only the prescription's fields. A refused second prescription leaves nothing behind.

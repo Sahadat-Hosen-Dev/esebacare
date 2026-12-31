@@ -4,6 +4,7 @@ import authenticate from "@src/middleware/authenticate";
 import authorize from "@src/middleware/authorize";
 import validate from "@src/middleware/validate";
 import medicinInstructionValidations from "@src/validations/medicinInstruction";
+import sharedValidations from "@src/validations/shared";
 
 const router = Router();
 
@@ -19,6 +20,7 @@ router.patch(
   "/api/medicinInstructions/:id",
   authenticate,
   authorize(["doctor"]),
+  validate(sharedValidations.pathSchema, "params"),
   validate(medicinInstructionValidations.updateSchema),
   medicinInstructionControllers.updateItem as unknown as RequestHandler,
 );
@@ -27,6 +29,7 @@ router.delete(
   "/api/medicinInstructions/:id",
   authenticate,
   authorize(["doctor"]),
+  validate(sharedValidations.pathSchema, "params"),
   medicinInstructionControllers.removeItem as unknown as RequestHandler,
 );
 

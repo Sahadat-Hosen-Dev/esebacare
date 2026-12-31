@@ -654,6 +654,112 @@ paths:
         "200": { description: OK }
         "403": { description: Not your request, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
         "404": { description: Request not found, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/prescriptions":
+    post:
+      tags: [Prescription]
+      summary: Add a prescription (the appointment's doctor)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          "application/json":
+            schema:
+              type: object
+              properties:
+                problem: { type: string }
+                appointmentID: { type: string }
+      responses:
+        "200": { description: OK }
+        "403": { description: Not your appointment, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Not found, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/prescriptions/{id}":
+    get:
+      tags: [Prescription]
+      summary: Read (people in the appointment)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK }
+        "403": { description: Not your appointment, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Not found, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+    patch:
+      tags: [Prescription]
+      summary: Change, fields go in updatedData
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          "application/json":
+            schema:
+              type: object
+              properties:
+                updatedData: { type: string }
+      responses:
+        "200": { description: OK }
+        "403": { description: Not your appointment, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Not found, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+    delete:
+      tags: [Prescription]
+      summary: Delete
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK }
+        "403": { description: Not your appointment, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Not found, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/medicinInstructions":
+    post:
+      tags: [Prescription]
+      summary: Add a medicine
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          "application/json":
+            schema:
+              type: object
+              properties:
+                medicinName: { type: string }
+                dosage: { type: string }
+                frequency: { type: string }
+                duration: { type: string }
+                prescriptionID: { type: string }
+      responses:
+        "200": { description: OK }
+        "403": { description: Not your appointment, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Not found, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/medicinInstructions/{id}":
+    patch:
+      tags: [Prescription]
+      summary: Change a medicine
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          "application/json":
+            schema:
+              type: object
+              properties:
+                medicinName: { type: string }
+                dosage: { type: string }
+                frequency: { type: string }
+                duration: { type: string }
+      responses:
+        "200": { description: OK }
+        "403": { description: Not your appointment, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Not found, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+    delete:
+      tags: [Prescription]
+      summary: Delete a medicine
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK }
+        "403": { description: Not your appointment, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Not found, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
