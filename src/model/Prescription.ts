@@ -57,13 +57,9 @@ const prescriptionSchema = new Schema<IPrescription>(
   { timestamps: true }
 );
 
-prescriptionSchema.pre("save", function (next) {
-    if (!this.ref) {
-      this.ref = this._id.toString().slice(0, 5);
-    }
-    next();
-  });
-
+prescriptionSchema.pre("save", function () {
+  if (!this.ref) this.ref = this._id.toString().slice(0, 5);
+});
 
 const Prescription = model<IPrescription>("Prescription", prescriptionSchema);
 export default Prescription;

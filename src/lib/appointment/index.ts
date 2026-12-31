@@ -7,6 +7,7 @@ import "@src/model/TestRecommendation";
 import { IAppointment, IConfirmInput, IReferredPaymentInput } from "@src/types/appointment";
 import { AuthUser } from "@src/types/auth";
 import error from "@src/utils/error";
+import { Id } from "@src/types/common";
 
 const details = [
   { path: "patient" },
@@ -22,13 +23,13 @@ const exists = async (id: string) => Boolean(await Appointment.exists({ _id: id 
 const findIdsByParticipant = async (role: "patient" | "doctor", userId: string) =>
   (await Appointment.find({ [role]: userId }, "_id")).map((appointment) => appointment._id);
 
-const removeById = (id: unknown) => Appointment.findByIdAndDelete(id);
+const removeById = (id: Id) => Appointment.findByIdAndDelete(id);
 
 const findByTransactionId = (transactionId: string) => Appointment.findOne({ transactionId });
 
 /** Admins see all; everyone else the appointments they take part in. */
 const findAllItems = (user: AuthUser) => {
-  const own = { $or: [{ patient: user._id }, { doctor: user._id }, { referenceHealhtHubID: user._id }] };
+  const own = { $or: [{ patient: String(user._id) }, { doctor: String(user._id) }, { referenceHealhtHubID: String(user._id) }] };
   return Appointment.find(user.role === "admin" ? {} : own)
     .sort("-createdAt")
     .populate(details);
@@ -40,7 +41,7 @@ const isParticipant = (appointment: IAppointment, user: AuthUser) =>
     (id) => id && String(id) === String(user._id),
   );
 
-const findForParticipant = async (id: unknown, user: AuthUser) => {
+const findForParticipant = async (id: Id, user: AuthUser) => {
   const appointment = await Appointment.findById(id);
   if (!appointment) throw error(404, "Not Found", "Appointment not found");
   if (!isParticipant(appointment, user)) throw error(403, "Forbidden", "Permission Denied");
@@ -48,7 +49,7 @@ const findForParticipant = async (id: unknown, user: AuthUser) => {
 };
 
 /** As above, but only the appointment's own doctor. */
-const findForDoctor = async (id: unknown, user: AuthUser) => {
+const findForDoctor = async (id: Id, user: AuthUser) => {
   const appointment = await findForParticipant(id, user);
   if (String(appointment.doctor) !== String(user._id)) throw error(403, "Forbidden", "Permission Denied");
   return appointment;
@@ -65,10 +66,10 @@ const confirm = async ({ id, user, reqApplyedID, ...changes }: IConfirmInput & {
   const request = reqApplyedID ? await applyForAppointmentService.findById(reqApplyedID) : null;
   if (request && request.appointmentID !== id) throw error(403, "Forbidden", "Permission Denied");
 
-  const appointment = await Appointment.findByIdAndUpdate(id, { $set: changes as object }, { new: true });
-  await doctorService.addAppointment(appointment!.doctor, appointment!._id);
-  await applyForAppointmentService.removeById(reqApplyedID);
-  await doctorService.removeRequest(appointment!.doctor, reqApplyedID);
+  const appointment = await Appointment.findByIdAndUpdate(id, { $set: changes as object }, { returnDocument: "after" });
+  await doctorService.addAppointment(appointment!.doctor!, appointment!._id);
+  await applyForAppointmentService.removeById(reqApplyedID!);
+  await doctorService.removeRequest(appointment!.doctor!, reqApplyedID!);
   return appointment;
 };
 
@@ -77,7 +78,7 @@ const complete = async ({ id, user }: { id: string; user: AuthUser }) => {
   await Appointment.findByIdAndUpdate(id, { $set: { status: "completed" } });
 };
 
-const cancel = async (id: unknown) => {
+const cancel = async (id: Id) => {
   await Appointment.findByIdAndUpdate(id, { $set: { status: "cancelled" } });
 };
 
@@ -85,19 +86,19 @@ const setReferredPayment = async (id: string, { referredPayment }: IReferredPaym
   await Appointment.findByIdAndUpdate(id, { $set: { referredPayment } as object });
 };
 
-const findByPrescription = (prescription: unknown) => Appointment.findOne({ prescription });
+const findByPrescription = (prescription: Id) => Appointment.findOne({ prescription });
 
-const setPrescription = async (id: unknown, prescription: unknown) => {
+const setPrescription = async (id: Id, prescription: Id) => {
   await Appointment.findByIdAndUpdate(id, { $set: { prescription } });
 };
 
-const addTest = async (id: unknown, testId: unknown) => {
+const addTest = async (id: Id, testId: Id) => {
   await Appointment.findByIdAndUpdate(id, { $push: { testRecommendation: testId } });
 };
 
-const findByTest = (testRecommendation: unknown) => Appointment.findOne({ testRecommendation });
+const findByTest = (testRecommendation: Id) => Appointment.findOne({ testRecommendation });
 
-const findReferred = (hubId: string, exclude: unknown[]) =>
+const findReferred = (hubId: string, exclude: Id[]) =>
   Appointment.find({ referenceHealhtHubID: hubId, _id: { $nin: exclude } })
     .sort("-createdAt")
     .populate("patient")

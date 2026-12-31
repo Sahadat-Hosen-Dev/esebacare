@@ -3,6 +3,7 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 import mongoose from "mongoose";
 import { afterAll, beforeAll, beforeEach } from "vitest";
 import User from "@src/model/User";
+import { Role } from "@src/types/auth";
 
 /** An empty in-memory database for each test. */
 export const useDatabase = () => {
@@ -22,7 +23,7 @@ export const useDatabase = () => {
 };
 
 export const account = async (role: string, name: string = role) => {
-  const user = await User.create({ credential: `${name}@test.local`, password: "a", role, accountVerified: true });
+  const user = await User.create({ credential: `${name}@test.local`, password: "a", role: role as Role, accountVerified: true });
   const id = String(user._id);
   return { id, auth: { Authorization: `Bearer ${jwt.sign({ id }, "test-secret")}` } };
 };

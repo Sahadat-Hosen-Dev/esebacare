@@ -31,7 +31,7 @@ const uploadResult = async ({ id, user, filePath }: { id: string; filePath?: str
   }
 
   const image = await imageService.upload(filePath);
-  return TestRecommendation.findByIdAndUpdate(id, { $set: { image } }, { new: true });
+  return TestRecommendation.findByIdAndUpdate(id, { $set: { image } }, { returnDocument: "after" });
 };
 
 const removeItem = async ({ id, user }: { id: string } & Actor) => {

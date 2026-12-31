@@ -24,17 +24,16 @@ with `// @ts-nocheck` are typed when their feature is moved.
 | 11 | blog | - | upload errors crash the handler | done |
 | 12 | healthHub | appointment | public list shows NID and payment number; update sets `pharmacyImage` twice and rejects a hub's own NID as taken; `refAppointments` filters in memory | done |
 | 13 | promoCode | user | handlers respond twice | done |
-| 14 | Hardening | all | CORS, helmet, upload limits, shutdown, health check, unused code and packages, Mongoose 9, README, `npm audit` | todo |
+| 14 | Hardening | all | CORS, helmet, upload limits, shutdown, health check, unused code and packages, Mongoose 9, README, `npm audit` | done |
 
-## Behaviour changes waiting for a decision
+## Still open
 - `GET /api/doctors/:id` shows NID, phone and bookings to anyone. First fix `getDoctorById` in the frontend (`store/index.js`) to read the current token, then limit private data to the doctor and admins.
-- `DELETE /api/patients/:id` leaves the login account. The frontend does not call it; drop it in hardening?
-- Deleting an appointment leaves its medical record pointing to nothing. Decide in the appointment step.
-- Tokens never expire. Adding an expiry logs users out.
+- The frontend does not log out when a login expires (401). Add an axios interceptor that clears the stored user and token.
+- Appointment and record responses still include the doctor's private fields.
+- Deleting an appointment (admin, unused by the frontend) leaves its medical record with only the old id.
 - A forced password reset works for patients only; an admin can set a temporary password on anyone.
 - Verification codes are stored unhashed.
-- Error responses with status 500 show internal messages. Proposed: a generic message.
-- A bad token gives 500. Proposed: 401. Check the frontend first.
+- `npm audit`: see the last run for advisories without a safe fix.
 
 ## Changed in step 1
 - Express 5: an error in an async handler now answers 500. Before, it stopped the whole server.
@@ -103,3 +102,12 @@ with `// @ts-nocheck` are typed when their feature is moved.
 - A hub reads and renames only its own code; the percentage is the admin's. An admin edit no longer moves the code to the admin.
 - `promoCodeValidate` uses the logged-in user. Each request gets one answer; an empty list answers `[]`.
 - `src/legacy/` is gone.
+
+## Changed in step 14
+- Security headers. Browsers may call the API only from `FRONT_END_BASE_URL` and `CORS_ORIGINS`.
+- Logins expire after 7 days (`JWT_EXPIRES_IN`); tokens issued earlier do not expire. A bad token answers 401.
+- A 500 no longer shows internal messages.
+- Uploads: images up to 10 MB; test results may be PDF.
+- `DELETE /api/patients/:id` and `DELETE /api/doctors/:id` are removed.
+- `/health` answers 503 without a database. SIGTERM finishes open requests.
+- Upgraded Mongoose 9, bcrypt 6, nodemailer, node-cron 4. Needs Node 20.19.

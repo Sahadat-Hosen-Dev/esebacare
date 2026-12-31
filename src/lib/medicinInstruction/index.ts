@@ -4,7 +4,7 @@ import { IUpdateMedicinInput } from "@src/types/medicinInstruction";
 const create = (data: IUpdateMedicinInput) => MedicinInstruction.create(data as object);
 
 const updateItem = (id: string, data: IUpdateMedicinInput) =>
-  MedicinInstruction.findByIdAndUpdate(id, { $set: data as object }, { new: true });
+  MedicinInstruction.findByIdAndUpdate(id, { $set: data as object }, { returnDocument: "after" });
 
 const removeItem = async (id: string) => {
   await MedicinInstruction.findByIdAndDelete(id);

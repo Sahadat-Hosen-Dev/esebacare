@@ -5,17 +5,18 @@ import { ICreateMedicinInput, IUpdateMedicinInput } from "@src/types/medicinInst
 import { ICreatePrescriptionInput, IUpdatePrescriptionInput } from "@src/types/prescription";
 import { AuthUser } from "@src/types/auth";
 import error from "@src/utils/error";
+import { Id } from "@src/types/common";
 
 type Actor = { user: AuthUser };
 
-const findAppointment = async (prescriptionId: unknown) => {
+const findAppointment = async (prescriptionId: Id) => {
   const appointment = await appointmentService.findByPrescription(prescriptionId);
   if (!appointment) throw error(404, "Not Found", "Prescription not found");
   return appointment;
 };
 
 /** Only the doctor of the prescription's appointment may write it. */
-const assertDoctor = async (prescriptionId: unknown, user: AuthUser) => {
+const assertDoctor = async (prescriptionId: Id, user: AuthUser) => {
   const appointment = await findAppointment(prescriptionId);
   await appointmentService.findForDoctor(appointment._id, user);
 };

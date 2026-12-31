@@ -22,7 +22,7 @@ import {
   IVerifyOtpInput,
   Role,
 } from "@src/types/auth";
-import { IPath } from "@src/types/common";
+import { Id, IPath } from "@src/types/common";
 import { isEmailOrPhone } from "@src/utils";
 import error from "@src/utils/error";
 import { resetPasswordEmail, verificationEmail } from "./templates";
@@ -45,7 +45,7 @@ const toSession = (user: UserDocument, message: string) => ({
   token: tokenService.generateToken({ id: String(user._id) }),
 });
 
-const removeAccounts = async (ids: unknown[]) => {
+const removeAccounts = async (ids: Id[]) => {
   if (!ids.length) return;
 
   await Promise.all([
@@ -67,10 +67,10 @@ const register = async ({ username, credential, password, role, ...profile }: IR
   await removeAccounts((await userService.findPendingByCredential(credential)).map((u) => u._id));
 
   if (role === "healthHub") {
-    if (await healthHubService.existsByPharmacyReg(data.phanmacyReg)) {
+    if (await healthHubService.existsByPharmacyReg(data.phanmacyReg as string)) {
       throw badRequest("Pharmacy Registration already exists", "pharmacyReg");
     }
-    if (await healthHubService.existsByNid(data.nid)) {
+    if (await healthHubService.existsByNid(data.nid as string)) {
       throw badRequest("NID already exists", "nid");
     }
   }
@@ -121,7 +121,7 @@ const completeRegistration = async (
   if (role === "doctor") return doctorService.createProfile(userId, data, images);
 
   await healthHubService.createProfile(userId, data, images);
-  await promoCodeService.createForOwner(userId, data.phanmacyReg);
+  await promoCodeService.createForOwner(userId, data.phanmacyReg as string);
 };
 
 const verifyOtp = async ({ credential, otp }: IVerifyOtpInput) => {

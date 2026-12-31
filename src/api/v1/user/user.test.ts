@@ -9,6 +9,7 @@ import HealthHub from "@src/model/HealthHub";
 import Patient from "@src/model/Patient";
 import PromoCode from "@src/model/PromoCode";
 import User from "@src/model/User";
+import { Role } from "@src/types/auth";
 
 let mongo: MongoMemoryServer;
 
@@ -26,7 +27,7 @@ const account = async (role: string, name: string = role, accountVerified = true
   const user = await User.create({
     credential: `${name}@test.local`,
     password: "a",
-    role,
+    role: role as Role,
     accountVerified,
     verificationCode: 12345,
   });

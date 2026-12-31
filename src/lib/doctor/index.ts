@@ -8,6 +8,7 @@ import assertOwner from "@src/utils/assertOwner";
 import error from "@src/utils/error";
 import { IUploadedFiles } from "@src/types/auth";
 import { ISlot } from "@src/types/payment";
+import { Id } from "@src/types/common";
 
 const profileKeys = [
   "firstName", "lastName", "dateOfBirth", "mobile", "nidOrPassport", "nationality", "gender", "fee",
@@ -25,18 +26,18 @@ const createProfile = async (userId: string, data: Record<string, unknown>, imag
   });
 };
 
-const findApprovedIds = async (ids: unknown[]): Promise<string[]> =>
-  (await Doctor.find({ _id: { $in: ids }, isValid: true }, "_id")).map((doctor) => String(doctor._id));
+const findApprovedIds = async (ids: Id[]): Promise<string[]> =>
+  (await Doctor.find({ _id: { $in: ids.map(String) }, isValid: true }, "_id")).map((doctor) => String(doctor._id));
 
-const removeProfiles = async (ids: unknown[]) => {
-  await Doctor.deleteMany({ _id: { $in: ids } });
+const removeProfiles = async (ids: Id[]) => {
+  await Doctor.deleteMany({ _id: { $in: ids.map(String) } });
 };
 
-const addRequest = async (doctorId: unknown, requestId: unknown) => {
+const addRequest = async (doctorId: Id, requestId: Id) => {
   await Doctor.findByIdAndUpdate(doctorId, { $push: { applyForAppointments: requestId } });
 };
 
-const removeRequest = async (doctorId: unknown, requestId: unknown) => {
+const removeRequest = async (doctorId: Id, requestId: Id) => {
   await Doctor.findByIdAndUpdate(doctorId, { $pull: { applyForAppointments: requestId } });
 };
 
@@ -62,7 +63,7 @@ const findAllItems = async () => {
 };
 
 /** Unapproved doctors among the given (verified) accounts. */
-const findRequested = (userIds: unknown[]) => Doctor.find({ isValid: false, _id: { $in: userIds } });
+const findRequested = (userIds: string[]) => Doctor.find({ isValid: false, _id: { $in: userIds } });
 
 const findItemById = (id: string) =>
   Doctor.findById(id)
@@ -82,7 +83,7 @@ const updateProfile = ({ id, user, profile }: { id: string; user: AuthUser; prof
   const { isValid, ...changes } = profile;
   if (user.role !== "admin") assertOwner(id, user);
   const update = user.role === "admin" ? { ...changes, isValid } : changes;
-  return Doctor.findByIdAndUpdate(id, { $set: update as object }, { new: true });
+  return Doctor.findByIdAndUpdate(id, { $set: update as object }, { returnDocument: "after" });
 };
 
 const setSchedule = async ({ id, user, schedule }: { id: string; user: AuthUser; schedule: unknown[] }) => {
@@ -94,7 +95,7 @@ const setSchedule = async ({ id, user, schedule }: { id: string; user: AuthUser;
     throw error(400, "Bad Request", "Schedule already updated for this month");
   }
 
-  return Doctor.findByIdAndUpdate(id, { $set: { schedule } }, { new: true });
+  return Doctor.findByIdAndUpdate(id, { $set: { schedule } }, { returnDocument: "after" });
 };
 
 const detachAppointment = async ({ id, user, appointmentID }: { id: string; user: AuthUser; appointmentID?: string }) => {
@@ -147,7 +148,7 @@ const removeSlot = async ({ id, user, scheduleID, slotID }: { id: string; user: 
   await Doctor.updateOne({ _id: id, "schedule._id": scheduleID }, { $pull: { "schedule.$.slots": { _id: slotID } } });
 };
 
-const addAppointment = async (doctorId: unknown, appointmentId: unknown) => {
+const addAppointment = async (doctorId: Id, appointmentId: Id) => {
   await Doctor.findByIdAndUpdate(doctorId, { $push: { appointments: appointmentId } });
 };
 

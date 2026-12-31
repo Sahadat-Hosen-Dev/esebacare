@@ -8,6 +8,7 @@ import uploadOnCloudinary from "@src/infra/cloudinary";
 import Appointment from "@src/model/Appointment";
 import Doctor from "@src/model/Doctor";
 import User from "@src/model/User";
+import { Role } from "@src/types/auth";
 
 vi.mock("@src/infra/cloudinary", () => ({ default: vi.fn() }));
 
@@ -24,7 +25,7 @@ afterAll(async () => {
 });
 
 const account = async (role: string, name: string = role, accountVerified = true) => {
-  const user = await User.create({ credential: `${name}@test.local`, password: "a", role, accountVerified });
+  const user = await User.create({ credential: `${name}@test.local`, password: "a", role: role as Role, accountVerified });
   const id = String(user._id);
   return { id, token: jwt.sign({ id }, "test-secret") };
 };

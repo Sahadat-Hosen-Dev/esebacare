@@ -5,6 +5,7 @@ import promoCodeService from "@src/lib/promoCode";
 import User from "@src/model/User";
 import { IUser } from "@src/types/auth";
 import error from "@src/utils/error";
+import { Id } from "@src/types/common";
 
 const findById = (id: string) => User.findById(id);
 
@@ -29,7 +30,7 @@ const findAdmin = () => User.findOne({ role: "admin" });
 
 const create = (payload: Partial<IUser>) => User.create(payload);
 
-const removeMany = async (ids: unknown[]) => {
+const removeMany = async (ids: Id[]) => {
   await User.deleteMany({ _id: { $in: ids } });
 };
 

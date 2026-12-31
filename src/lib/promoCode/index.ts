@@ -5,9 +5,10 @@ import { AuthUser } from "@src/types/auth";
 import { ICreatePromoInput, IUpdatePromoInput } from "@src/types/promoCode";
 import assertOwner from "@src/utils/assertOwner";
 import error from "@src/utils/error";
+import { Id } from "@src/types/common";
 
 /** A new health hub gets its registration number as promo code, or a random one if that is taken. */
-const createForOwner = async (creatorId: string, requestedCode: unknown) => {
+const createForOwner = async (creatorId: string, requestedCode: string) => {
   const taken = await PromoCode.findOne({ code: requestedCode });
   const code = taken ? Math.random().toString(36).substring(2, 10).toUpperCase() : requestedCode;
 
@@ -18,7 +19,7 @@ const createForOwner = async (creatorId: string, requestedCode: unknown) => {
   );
 };
 
-const removeByOwners = async (ids: unknown[]) => {
+const removeByOwners = async (ids: Id[]) => {
   await PromoCode.deleteMany({ creatorId: { $in: ids } });
 };
 
@@ -35,7 +36,7 @@ const apply = async ({ code, user }: { code: string; user: AuthUser }) => {
   if (!promo) return null;
 
   if (user.role !== "patient") return { valid: "notValid", percent: 0, author: promo.creatorId };
-  await patientService.setPromoCode(user._id, code);
+  await patientService.setPromoCode(String(user._id), code);
   return { valid: "patient", percent: promo.percentage, author: promo.creatorId };
 };
 
@@ -49,7 +50,7 @@ const findOwn = async ({ id, user }: { id: string; user: AuthUser }) => {
 /** Every code with its owner, and the pharmacy name for health hubs. */
 const findAllItems = async () => {
   const promos = await PromoCode.find().populate<{ creatorId: { _id: unknown; role?: string; username?: string } | null }>("creatorId", "username role");
-  const hubIds = promos.filter((p) => p.creatorId?.role === "healthHub").map((p) => p.creatorId!._id);
+  const hubIds = promos.filter((p) => p.creatorId?.role === "healthHub").map((p) => String(p.creatorId!._id));
   const names = await healthHubService.findNames(hubIds);
 
   return promos.map((promo) => {

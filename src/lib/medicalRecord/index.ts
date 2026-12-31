@@ -3,6 +3,7 @@ import MedicalRecord from "@src/model/MedicalRecord";
 import { AuthUser } from "@src/types/auth";
 import { IMedicalRecordInput } from "@src/types/medicalRecord";
 import error from "@src/utils/error";
+import { Id } from "@src/types/common";
 
 const populate = {
   path: "medicalRecord",
@@ -15,7 +16,7 @@ const populate = {
 };
 
 /** Keep a record of an appointment that is being removed from someone's list. */
-const archive = (appointmentId: unknown) => MedicalRecord.create({ medicalRecord: appointmentId });
+const archive = (appointmentId: Id) => MedicalRecord.create({ medicalRecord: appointmentId });
 
 const create = async ({ appointmentID }: IMedicalRecordInput) => {
   if (!(await appointmentService.exists(appointmentID))) {

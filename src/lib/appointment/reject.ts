@@ -11,9 +11,9 @@ const reject = async ({ id, user }: { id: string; user: AuthUser }) => {
   if (request.doctorID !== String(user._id)) throw error(403, "Forbidden", "Permission Denied");
 
   await applyForAppointmentService.removeById(id);
-  await appointmentService.cancel(request.appointmentID);
-  await doctorService.addAppointment(request.doctorID, request.appointmentID);
-  await doctorService.removeRequest(request.doctorID, request._id);
+  await appointmentService.cancel(request.appointmentID!);
+  await doctorService.addAppointment(request.doctorID!, request.appointmentID!);
+  await doctorService.removeRequest(request.doctorID!, request._id);
 };
 
 export default reject;

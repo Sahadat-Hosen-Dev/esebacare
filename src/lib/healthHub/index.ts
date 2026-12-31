@@ -6,16 +6,17 @@ import { IUpdateHealthHubInput } from "@src/types/healthHub";
 import assertOwner from "@src/utils/assertOwner";
 import error from "@src/utils/error";
 import { IUploadedFiles } from "@src/types/auth";
+import { Id } from "@src/types/common";
 
 const textKeys = [
   "nid", "pharmacyName", "phanmacyReg", "country", "division", "district", "upazila", "category",
   "description", "facilities", "phone",
 ];
 
-const existsByPharmacyReg = async (phanmacyReg: unknown) =>
+const existsByPharmacyReg = async (phanmacyReg: string) =>
   Boolean(await HealthHub.findOne({ phanmacyReg }));
 
-const existsByNid = async (nid: unknown) => Boolean(await HealthHub.findOne({ nid }));
+const existsByNid = async (nid: string) => Boolean(await HealthHub.findOne({ nid }));
 
 const createProfile = async (userId: string, data: Record<string, unknown>, images: IUploadedFiles) => {
   await HealthHub.create({
@@ -23,20 +24,20 @@ const createProfile = async (userId: string, data: Record<string, unknown>, imag
     _id: userId,
     profile: images.profile ?? "",
     pharmacyImage: images.signature ?? "",
-    payment: { service: data.service || "", number: data.number || "" },
+    payment: { service: (data.service || "") as "bKash", number: (data.number || "") as string },
     status: "pending", // only an admin may approve
   });
 };
 
-const removeProfiles = async (ids: unknown[]) => {
-  await HealthHub.deleteMany({ _id: { $in: ids } });
+const removeProfiles = async (ids: Id[]) => {
+  await HealthHub.deleteMany({ _id: { $in: ids.map(String) } });
 };
 
-const addAppointment = async (id: unknown, appointmentId: unknown) => {
+const addAppointment = async (id: Id, appointmentId: Id) => {
   await HealthHub.findByIdAndUpdate(id, { $push: { appointments: appointmentId } });
 };
 
-const removeAppointment = async (id: unknown, appointmentId: unknown) => {
+const removeAppointment = async (id: Id, appointmentId: Id) => {
   await HealthHub.findByIdAndUpdate(id, { $pull: { appointments: appointmentId } });
 };
 
@@ -104,9 +105,9 @@ const findReferred = async (own: Own) => {
 };
 
 /** Pharmacy name by hub id. */
-const findNames = async (ids: unknown[]) =>
+const findNames = async (ids: Id[]) =>
   new Map(
-    (await HealthHub.find({ _id: { $in: ids } }, "pharmacyName")).map((hub) => [String(hub._id), hub.pharmacyName ?? ""]),
+    (await HealthHub.find({ _id: { $in: ids.map(String) } }, "pharmacyName")).map((hub) => [String(hub._id), hub.pharmacyName ?? ""]),
   );
 
 const healthHubService = {
