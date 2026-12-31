@@ -97,7 +97,20 @@ const addTest = async (id: unknown, testId: unknown) => {
 
 const findByTest = (testRecommendation: unknown) => Appointment.findOne({ testRecommendation });
 
+const findReferred = (hubId: string, exclude: unknown[]) =>
+  Appointment.find({ referenceHealhtHubID: hubId, _id: { $nin: exclude } })
+    .sort("-createdAt")
+    .populate("patient")
+    .populate("doctor");
+
+const findAllReferred = () =>
+  Appointment.find({ referenceHealhtHubID: { $exists: true, $ne: null } })
+    .sort("-createdAt")
+    .populate("referenceHealhtHubID");
+
 const appointmentService = {
+  findReferred,
+  findAllReferred,
   findByTest,
   addTest,
   findByPrescription,

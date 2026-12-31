@@ -22,7 +22,7 @@ with `// @ts-nocheck` are typed when their feature is moved.
 | 9 | prescription, medicinInstruction | appointment | no owner check | done |
 | 10 | testRecommendation | appointment | no owner check | done |
 | 11 | blog | - | upload errors crash the handler | done |
-| 12 | healthHub | appointment | public list shows NID and payment number; update sets `pharmacyImage` twice and rejects a hub's own NID as taken; `refAppointments` filters in memory | todo |
+| 12 | healthHub | appointment | public list shows NID and payment number; update sets `pharmacyImage` twice and rejects a hub's own NID as taken; `refAppointments` filters in memory | done |
 | 13 | promoCode | user | handlers respond twice | todo |
 | 14 | Hardening | all | CORS, helmet, upload limits, shutdown, health check, unused code and packages, Mongoose 9, README, `npm audit` | todo |
 
@@ -93,3 +93,8 @@ with `// @ts-nocheck` are typed when their feature is moved.
 ## Changed in step 11
 - A missing blog answers 404 once. A missing image answers 400, a failed upload 502.
 - Only blog fields are accepted. An update without an image keeps the old one.
+
+## Changed in step 12
+- The public list has no NID, payment account or referral list.
+- A hub reads and changes only itself, and can no longer set its own `status`.
+- Saving your own NID or registration number is no longer refused.

@@ -1,3 +1,4 @@
+import healthHubRouter from "./healthHub";
 import blogRouter from "./blog";
 import testRecommendationRouter from "./testRecommendation";
 import medicinInstructionRouter from "./medicinInstruction";
@@ -27,6 +28,7 @@ router.use(prescriptionRouter);
 router.use(medicinInstructionRouter);
 router.use(testRecommendationRouter);
 router.use(blogRouter);
+router.use(healthHubRouter);
 // Feature routers go above this line
 router.use(legacyRouter);
 

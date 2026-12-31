@@ -1,8 +1,7 @@
-// @ts-nocheck -- old code, typed when its feature is moved
-import mongoose from 'mongoose';
-const {Schema,model}=mongoose;
+import mongoose, { Schema } from "mongoose";
+import { IHealthHub } from "@src/types/healthHub";
 
-const healthHubSchema= new Schema({
+const healthHubSchema= new Schema<IHealthHub>({
       _id:String,
       profile:{
         type: String,
@@ -67,5 +66,5 @@ const healthHubSchema= new Schema({
     ]
 },{timestamps:true})
 
-const HealthHub=mongoose.model('HealthHub',healthHubSchema)
+const HealthHub=mongoose.model<IHealthHub>('HealthHub',healthHubSchema)
 export default HealthHub;

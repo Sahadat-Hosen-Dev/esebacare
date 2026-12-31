@@ -1,4 +1,10 @@
+import appointmentService from "@src/lib/appointment";
+import imageService from "@src/lib/image";
 import HealthHub from "@src/model/HealthHub";
+import { AuthUser } from "@src/types/auth";
+import { IUpdateHealthHubInput } from "@src/types/healthHub";
+import assertOwner from "@src/utils/assertOwner";
+import error from "@src/utils/error";
 import { IUploadedFiles } from "@src/types/auth";
 
 const textKeys = [
@@ -34,7 +40,74 @@ const removeAppointment = async (id: unknown, appointmentId: unknown) => {
   await HealthHub.findByIdAndUpdate(id, { $pull: { appointments: appointmentId } });
 };
 
+type Own = { id: string; user: AuthUser };
+
+/** The public list: no national id, payment account or referral list. */
+const findAllItems = async () => {
+  const hubs = await HealthHub.find().sort({ createdAt: -1 }).select("-nid -payment").lean();
+  return hubs.map((hub) => ({ ...hub, appointments: [] }));
+};
+
+const findOwn = async ({ id, user }: Own) => {
+  assertOwner(id, user);
+  const hub = await HealthHub.findById(id);
+  if (!hub) throw error(404, "Not Found", "Health hub not found");
+  return hub;
+};
+
+const findItemById = async (own: Own) =>
+  (await findOwn(own)).populate({
+    path: "appointments",
+    populate: [
+      { path: "testRecommendation" },
+      { path: "patient" },
+      { path: "doctor" },
+      { path: "prescription", populate: "medicinInstructions" },
+    ],
+  });
+
+interface IUpdate extends Own {
+  data: IUpdateHealthHubInput;
+  files: { profile?: string; signature?: string };
+}
+
+const updateProfile = async ({ id, user, data, files }: IUpdate) => {
+  let hub;
+  try {
+    hub = await findOwn({ id, user });
+    if (data.nid && (await HealthHub.exists({ nid: data.nid, _id: { $ne: id } }))) {
+      throw error(400, "Bad Request", "NID already exists", "nid");
+    }
+    if (data.phanmacyReg && (await HealthHub.exists({ phanmacyReg: data.phanmacyReg, _id: { $ne: id } }))) {
+      throw error(400, "Bad Request", "phanmacyReg already exists", "phanmacyReg");
+    }
+  } catch (e) {
+    await imageService.discard(files.profile);
+    await imageService.discard(files.signature);
+    throw e;
+  }
+
+  const { service, number, ...text } = data;
+  hub.set(Object.fromEntries(Object.entries(text).filter(([, value]) => value)));
+  if (files.profile) hub.profile = await imageService.upload(files.profile);
+  // The frontend sends the pharmacy photo as "signature"
+  if (files.signature) hub.pharmacyImage = await imageService.upload(files.signature);
+  if (service) hub.set("payment.service", service);
+  if (number) hub.set("payment.number", number);
+  await hub.save();
+};
+
+/** Appointments made with the hub's promo code, not booked by the hub itself. */
+const findReferred = async (own: Own) => {
+  const hub = await findOwn(own);
+  return appointmentService.findReferred(own.id, hub.appointments);
+};
+
 const healthHubService = {
+  findAllItems,
+  findItemById,
+  updateProfile,
+  findReferred,
   existsByPharmacyReg,
   existsByNid,
   createProfile,

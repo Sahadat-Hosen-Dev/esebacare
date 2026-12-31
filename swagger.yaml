@@ -878,6 +878,70 @@ paths:
         "200": { description: OK }
         "403": { description: Admin only, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
         "404": { description: Blog not found, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/healthHub":
+    get:
+      tags: [HealthHub]
+      summary: All hubs, public fields only
+      responses:
+        "200": { description: OK }
+  "/api/healthHub/{id}":
+    get:
+      tags: [HealthHub]
+      summary: Own profile with appointments
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK }
+        "403": { description: Not your profile, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+    patch:
+      tags: [HealthHub]
+      summary: Change own profile
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          "multipart/form-data":
+            schema:
+              type: object
+              properties:
+                nid: { type: string }
+                pharmacyName: { type: string }
+                phanmacyReg: { type: string }
+                country: { type: string }
+                division: { type: string }
+                district: { type: string }
+                upazila: { type: string }
+                category: { type: string }
+                description: { type: string }
+                phone: { type: string }
+                facilities: { type: string }
+                service: { type: string }
+                number: { type: string }
+                profile: { type: string, format: binary }
+                signature: { type: string, format: binary }
+      responses:
+        "200": { description: OK }
+        "400": { description: NID or registration taken, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: Not your profile, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/healthHub/{id}/refAppointments":
+    get:
+      tags: [HealthHub]
+      summary: Appointments referred by your code
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK }
+        "403": { description: Not your profile, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/allRefAppointments":
+    get:
+      tags: [HealthHub]
+      summary: Every referred appointment (admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
