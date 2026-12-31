@@ -26,6 +26,21 @@ const removeProfiles = async (ids: unknown[]) => {
   await HealthHub.deleteMany({ _id: { $in: ids } });
 };
 
-const healthHubService = { existsByPharmacyReg, existsByNid, createProfile, removeProfiles };
+const addAppointment = async (id: unknown, appointmentId: unknown) => {
+  await HealthHub.findByIdAndUpdate(id, { $push: { appointments: appointmentId } });
+};
+
+const removeAppointment = async (id: unknown, appointmentId: unknown) => {
+  await HealthHub.findByIdAndUpdate(id, { $pull: { appointments: appointmentId } });
+};
+
+const healthHubService = {
+  existsByPharmacyReg,
+  existsByNid,
+  createProfile,
+  removeProfiles,
+  addAppointment,
+  removeAppointment,
+};
 
 export default healthHubService;

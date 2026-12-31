@@ -1,5 +1,6 @@
 import Doctor from "@src/model/Doctor";
 import { IUploadedFiles } from "@src/types/auth";
+import { ISlot } from "@src/types/payment";
 
 const profileKeys = [
   "firstName", "lastName", "dateOfBirth", "mobile", "nidOrPassport", "nationality", "gender", "fee",
@@ -21,6 +22,28 @@ const removeProfiles = async (ids: unknown[]) => {
   await Doctor.deleteMany({ _id: { $in: ids } });
 };
 
-const doctorService = { createProfile, removeProfiles };
+const addRequest = async (doctorId: unknown, requestId: unknown) => {
+  await Doctor.findByIdAndUpdate(doctorId, { $push: { applyForAppointments: requestId } });
+};
+
+const removeRequest = async (doctorId: unknown, requestId: unknown) => {
+  await Doctor.findByIdAndUpdate(doctorId, { $pull: { applyForAppointments: requestId } });
+};
+
+const bookSlot = async ({ doctorID, scheduleID, slotID }: ISlot) => {
+  await Doctor.updateOne(
+    { _id: doctorID, "schedule._id": scheduleID, "schedule.slots._id": slotID },
+    { $set: { "schedule.$[schedule].slots.$[slot].status": "booked" } },
+    { arrayFilters: [{ "slot._id": slotID }, { "schedule._id": scheduleID }] },
+  );
+};
+
+const doctorService = {
+  createProfile,
+  removeProfiles,
+  addRequest,
+  removeRequest,
+  bookSlot,
+};
 
 export default doctorService;
