@@ -55,6 +55,7 @@ const add = (user: Account, body: object) => request(app).post("/api/medicalReco
 
 describe("records created by other routes", () => {
   it("adds one when a patient removes an appointment", async () => {
+    await Patient.findByIdAndUpdate(patient.id, { $push: { appointments: appointmentId } });
     await request(app)
       .patch(`/api/patientAppointment/${patient.id}`)
       .set(as(patient))

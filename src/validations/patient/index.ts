@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { objectId } from "@src/validations/shared";
 
 // Values are passed on as sent; the Mongoose schema casts them. Other fields are dropped.
 const value = z.unknown().optional();
@@ -15,7 +16,7 @@ const profileSchema = z.object({
   weight: value,
 });
 
-const removeAppointmentSchema = z.object({ appointmentID: z.string().optional() });
+const removeAppointmentSchema = z.object({ appointmentID: objectId("appointmentID") });
 
 const patientValidations = { profileSchema, removeAppointmentSchema };
 

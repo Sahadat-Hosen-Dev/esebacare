@@ -109,3 +109,39 @@ describe("the patient's own routes", () => {
     expect((await read(patient.id, doctor)).status).toBe(403);
   });
 });
+
+describe("another patient", () => {
+  it.each([
+    ["read", () => read(patient.id, other)],
+    ["change", () => update(patient.id, { firstName: "X" }, other)],
+    ["delete", () => removeProfile(patient.id, other)],
+    ["remove an appointment from", () => removeAppointment(patient.id, { appointmentID: appointmentId }, other)],
+    ["change the image of", () => uploadImage(patient.id, other)],
+  ])("cannot %s this profile", async (_name, act) => {
+    const res = await act();
+    expect(res.status).toBe(403);
+    expect(await Patient.findById(patient.id)).toMatchObject({ image: "", profile: { firstName: "Pat" } });
+    expect((await Patient.findById(patient.id))!.appointments).toHaveLength(1);
+    expect(uploadOnCloudinary).not.toHaveBeenCalled();
+  });
+});
+
+describe("bad input", () => {
+  it("keeps no record for an appointment that is not on the list", async () => {
+    await removeAppointment(other.id, { appointmentID: appointmentId }, other).expect(200);
+    expect(await MedicalRecord.countDocuments()).toBe(0);
+  });
+
+  it("answers 400 to a malformed id or appointment id", async () => {
+    expect((await read("bad")).status).toBe(400);
+    expect((await removeAppointment(patient.id, { appointmentID: "bad" })).status).toBe(400);
+  });
+
+  it("answers 400 without a file and 502 when the upload fails", async () => {
+    const none = await request(app).patch(`/api/patientImage/${patient.id}`).set(as(patient));
+    expect(none.status).toBe(400);
+    vi.mocked(uploadOnCloudinary).mockResolvedValue(null as never);
+    expect((await uploadImage(patient.id)).status).toBe(502);
+    expect((await Patient.findById(patient.id))!.image).toBe("");
+  });
+});

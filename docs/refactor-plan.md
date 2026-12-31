@@ -16,7 +16,7 @@ with `// @ts-nocheck` are typed when their feature is moved.
 | 3 | payment and booking | doctor, appointment models | fail/cancel need no login and delete the health hub; success is not verified; fee comes from the client; free booking gives 500 without `referenceHealhtHubID` | done |
 | 4 | medicalRecord | appointment | no login on read or write | done |
 | 5 | user | - | one database query per doctor | done |
-| 6 | patient | - | no owner check | todo |
+| 6 | patient | - | no owner check | done |
 | 7 | doctor | - | public list shows patient details; doctor can set own `isValid`; no owner check; monthly check never fails | todo |
 | 8 | appointment, applyForAppointment | doctor, patient | no owner check | todo |
 | 9 | prescription, medicinInstruction | appointment | no owner check | todo |
@@ -27,6 +27,7 @@ with `// @ts-nocheck` are typed when their feature is moved.
 | 14 | Hardening | all | CORS, helmet, upload limits, shutdown, health check, unused code and packages, Mongoose 9, README, `npm audit` | todo |
 
 ## Behaviour changes waiting for a decision
+- `DELETE /api/patients/:id` leaves the login account. The frontend does not call it; drop it in hardening?
 - Deleting an appointment leaves its medical record pointing to nothing. Decide in the appointment step.
 - Tokens never expire. Adding an expiry logs users out.
 - A forced password reset works for patients only; an admin can set a temporary password on anyone.
@@ -63,3 +64,8 @@ with `// @ts-nocheck` are typed when their feature is moved.
 ## Changed in step 5
 - An admin cannot delete their own account. Deleting a user removes all their promo codes.
 - The user list asks for approved doctors in one query. A malformed id answers 400.
+
+## Changed in step 6
+- A patient can only read and change their own profile (403 otherwise).
+- Removing an appointment keeps a record only if it was on your list.
+- Image upload answers 400 without a file and 502 when the upload fails.

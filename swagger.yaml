@@ -318,6 +318,85 @@ paths:
       responses:
         "200": { description: Deleted }
         "400": { description: Own account or invalid id, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/patient/{id}":
+    get:
+      tags: [Patient]
+      summary: Own profile with appointments
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK }
+        "403": { description: Another patient, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+    patch:
+      tags: [Patient]
+      summary: Change own profile
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          "application/json":
+            schema:
+              type: object
+              properties:
+                firstName: { type: string }
+                lastName: { type: string }
+                phone: { type: string }
+                address: { type: string }
+                dateOfBirth: { type: string }
+                gender: { type: string }
+                blood: { type: string }
+                age: { type: string }
+                height: { type: string }
+                weight: { type: string }
+      responses:
+        "200": { description: OK }
+        "403": { description: Another patient, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/patients/{id}":
+    delete:
+      tags: [Patient]
+      summary: Remove own profile (the login account stays)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK }
+        "403": { description: Another patient, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/patientAppointment/{id}":
+    patch:
+      tags: [Patient]
+      summary: Take an appointment off your list
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          "application/json":
+            schema:
+              type: object
+              properties:
+                appointmentID: { type: string }
+      responses:
+        "200": { description: OK }
+        "403": { description: Another patient, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/patientImage/{id}":
+    patch:
+      tags: [Patient]
+      summary: Change own photo
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          "multipart/form-data":
+            schema:
+              type: object
+              properties:
+                image: { type: string, format: binary }
+      responses:
+        "200": { description: OK }
+        "403": { description: Another patient, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
