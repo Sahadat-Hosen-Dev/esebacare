@@ -1,5 +1,5 @@
 import { unlink } from "fs/promises";
-import uploadOnCloudinary from "@src/infra/cloudinary";
+import imageService from "@src/lib/image";
 import medicalRecordService from "@src/lib/medicalRecord";
 import Patient from "@src/model/Patient";
 import { AuthUser } from "@src/types/auth";
@@ -76,9 +76,8 @@ const updateImage = async ({ id, user, filePath }: { id: string; user: AuthUser;
     assertOwner(id, user);
   }
 
-  const response = await uploadOnCloudinary(filePath);
-  if (!response?.url) throw error(502, "Bad Gateway", "Image upload failed. Please try again");
-  await Patient.findByIdAndUpdate(id, { $set: { image: response.url } });
+  const image = await imageService.upload(filePath);
+  await Patient.findByIdAndUpdate(id, { $set: { image } });
 };
 
 const patientService = {

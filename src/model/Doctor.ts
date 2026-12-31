@@ -1,6 +1,5 @@
-// @ts-nocheck -- old code, typed when its feature is moved
-import mongoose from 'mongoose';
-const {Schema,model}=mongoose;
+import { Schema, model } from "mongoose";
+import { IDoctor } from "@src/types/doctor";
 
 const slotSchema = new Schema({
     status: { type: String, enum: ['available', 'booked', 'unavailable'], default: 'available' },
@@ -14,7 +13,7 @@ const slotSchema = new Schema({
   });
 
 
-const doctorSchema=new Schema({
+const doctorSchema=new Schema<IDoctor>({
     _id:String,
     firstName:String,
     lastName:String,
@@ -55,5 +54,5 @@ const doctorSchema=new Schema({
     schedule: [dayScheduleSchema],
 },{ timestamps: true })
 
-const Doctor=model('Doctor',doctorSchema)
+const Doctor=model<IDoctor>('Doctor',doctorSchema)
 export default Doctor;

@@ -58,7 +58,11 @@ const removeItem = async ({ id, currentUserId }: { id: string; currentUserId: st
   await User.findByIdAndDelete(id);
 };
 
+const findVerifiedIds = async (): Promise<string[]> =>
+  (await User.find({ accountVerified: true }, "_id")).map((user) => String(user._id));
+
 const userService = {
+  findVerifiedIds,
   findAllItems,
   removeItem,
   findById,
