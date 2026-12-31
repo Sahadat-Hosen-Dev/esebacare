@@ -1,8 +1,7 @@
-// @ts-nocheck -- old code, typed when its feature is moved
-import mongoose from 'mongoose';
-const { Schema, model } = mongoose;
+import { Schema, model } from "mongoose";
+import { IPrescription } from "@src/types/prescription";
 
-const prescriptionSchema = new Schema(
+const prescriptionSchema = new Schema<IPrescription>(
   {
     ref: {
       type: String,
@@ -66,5 +65,5 @@ prescriptionSchema.pre("save", function (next) {
   });
 
 
-const Prescription = model("Prescription", prescriptionSchema);
+const Prescription = model<IPrescription>("Prescription", prescriptionSchema);
 export default Prescription;

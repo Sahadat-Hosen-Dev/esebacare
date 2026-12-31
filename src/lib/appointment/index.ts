@@ -85,7 +85,15 @@ const setReferredPayment = async (id: string, { referredPayment }: IReferredPaym
   await Appointment.findByIdAndUpdate(id, { $set: { referredPayment } as object });
 };
 
+const findPrescriptionId = async (id: unknown) => (await Appointment.findById(id))!.prescription;
+
+const setPrescription = async (id: unknown, prescription: unknown) => {
+  await Appointment.findByIdAndUpdate(id, { $set: { prescription } });
+};
+
 const appointmentService = {
+  findPrescriptionId,
+  setPrescription,
   findAllItems,
   findForParticipant,
   findForDoctor,

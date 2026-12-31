@@ -1,3 +1,5 @@
+import medicinInstructionRouter from "./medicinInstruction";
+import prescriptionRouter from "./prescription";
 import applyForAppointmentRouter from "./applyForAppointment";
 import appointmentRouter from "./appointment";
 import { Router } from "express";
@@ -19,6 +21,8 @@ router.use(patientRouter);
 router.use(doctorRouter);
 router.use(appointmentRouter);
 router.use(applyForAppointmentRouter);
+router.use(prescriptionRouter);
+router.use(medicinInstructionRouter);
 // Feature routers go above this line
 router.use(legacyRouter);
 

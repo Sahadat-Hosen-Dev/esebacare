@@ -1,12 +1,13 @@
-// @ts-nocheck -- old code, typed when its feature is moved
-import mongoose from 'mongoose';
-const {Schema,model}=mongoose;
+import { Schema, model } from "mongoose";
+import { IMedicinInstruction } from "@src/types/medicinInstruction";
 
-const medicinInstruction=new Schema({
-    medicinName:String,
-    dosage:String,
-    frequency:String,
-    duration:String
-})
-const MedicinInstruction=model('MedicinInstruction',medicinInstruction)
+const medicinInstruction = new Schema<IMedicinInstruction>({
+  medicinName: String,
+  dosage: String,
+  frequency: String,
+  duration: String,
+});
+
+const MedicinInstruction = model<IMedicinInstruction>("MedicinInstruction", medicinInstruction);
+
 export default MedicinInstruction;
