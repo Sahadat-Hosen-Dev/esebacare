@@ -13,6 +13,7 @@ let patient: Account, doctor: Account, hub: Account;
 let appointmentId: string, testId: string;
 
 beforeEach(async () => {
+  vi.clearAllMocks();
   vi.mocked(uploadOnCloudinary).mockResolvedValue({ url: "http://cdn.test/r.png" } as never);
   patient = await account("patient");
   doctor = await account("doctor");
@@ -46,5 +47,22 @@ describe("test recommendations", () => {
   it("is deleted", async () => {
     expect((await remove()).body).toEqual({ message: "Deleted Successfully" });
     expect(await TestRecommendation.countDocuments()).toBe(0);
+  });
+});
+
+describe("safeguards", () => {
+  it("keeps other people out", async () => {
+    const otherDoctor = await account("doctor", "otherDoctor");
+    const stranger = await account("patient", "stranger");
+    expect((await create(otherDoctor)).status).toBe(403);
+    expect((await remove(otherDoctor)).status).toBe(403);
+    expect((await upload(stranger)).status).toBe(403);
+    expect(await TestRecommendation.find()).toMatchObject([{ testName: "CBC" }]);
+    expect(uploadOnCloudinary).not.toHaveBeenCalled();
+  });
+
+  it("answers 400 without a file", async () => {
+    const res = await request(app).patch(`/api/testRecommendations/${testId}`).set(patient.auth);
+    expect(res.status).toBe(400);
   });
 });

@@ -760,6 +760,51 @@ paths:
         "200": { description: OK }
         "403": { description: Not your appointment, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
         "404": { description: Not found, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/testRecommendations":
+    post:
+      tags: [TestRecommendation]
+      summary: Recommend a test (the appointment's doctor)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          "application/json":
+            schema:
+              type: object
+              properties:
+                testName: { type: string }
+                apppintmentID: { type: string }
+      responses:
+        "200": { description: OK }
+        "403": { description: Not your appointment, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Not found, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/testRecommendations/{id}":
+    patch:
+      tags: [TestRecommendation]
+      summary: Upload the result (patient or referring hub)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          "multipart/form-data":
+            schema:
+              type: object
+              properties:
+                image: { type: string, format: binary }
+      responses:
+        "200": { description: OK }
+        "403": { description: Not your appointment, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Not found, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+    delete:
+      tags: [TestRecommendation]
+      summary: Delete (the appointment's doctor)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK }
+        "403": { description: Not your appointment, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Not found, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }

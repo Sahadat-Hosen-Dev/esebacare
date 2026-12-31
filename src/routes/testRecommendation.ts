@@ -5,6 +5,7 @@ import authorize from "@src/middleware/authorize";
 import upload from "@src/middleware/upload";
 import validate from "@src/middleware/validate";
 import testRecommendationValidations from "@src/validations/testRecommendation";
+import sharedValidations from "@src/validations/shared";
 
 const router = Router();
 
@@ -20,6 +21,7 @@ router.patch(
   "/api/testRecommendations/:id",
   authenticate,
   authorize(["patient", "healthHub"]),
+  validate(sharedValidations.pathSchema, "params"),
   upload.single("image"),
   testRecommendationControllers.updateResult as unknown as RequestHandler,
 );
@@ -28,6 +30,7 @@ router.delete(
   "/api/testRecommendations/:id",
   authenticate,
   authorize(["doctor"]),
+  validate(sharedValidations.pathSchema, "params"),
   testRecommendationControllers.removeItem as unknown as RequestHandler,
 );
 

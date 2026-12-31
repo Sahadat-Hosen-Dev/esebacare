@@ -20,7 +20,7 @@ with `// @ts-nocheck` are typed when their feature is moved.
 | 7 | doctor | - | public list shows patient details; doctor can set own `isValid`; no owner check; monthly check never fails | done |
 | 8 | appointment, applyForAppointment | doctor, patient | no owner check | done |
 | 9 | prescription, medicinInstruction | appointment | no owner check | done |
-| 10 | testRecommendation | appointment | no owner check | todo |
+| 10 | testRecommendation | appointment | no owner check | done |
 | 11 | blog | - | upload errors crash the handler | todo |
 | 12 | healthHub | appointment | public list shows NID and payment number; update sets `pharmacyImage` twice and rejects a hub's own NID as taken; `refAppointments` filters in memory | todo |
 | 13 | promoCode | user | handlers respond twice | todo |
@@ -85,3 +85,7 @@ with `// @ts-nocheck` are typed when their feature is moved.
 ## Changed in step 9
 - Only the appointment's doctor writes prescriptions and medicines; the people in the appointment read them.
 - An update takes only the prescription's fields. A refused second prescription leaves nothing behind.
+
+## Changed in step 10
+- Only the appointment's doctor adds or deletes a test; only the patient or referring hub uploads its result.
+- An upload without a file answers 400, a failed upload 502.
