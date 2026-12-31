@@ -21,7 +21,7 @@ with `// @ts-nocheck` are typed when their feature is moved.
 | 8 | appointment, applyForAppointment | doctor, patient | no owner check | done |
 | 9 | prescription, medicinInstruction | appointment | no owner check | done |
 | 10 | testRecommendation | appointment | no owner check | done |
-| 11 | blog | - | upload errors crash the handler | todo |
+| 11 | blog | - | upload errors crash the handler | done |
 | 12 | healthHub | appointment | public list shows NID and payment number; update sets `pharmacyImage` twice and rejects a hub's own NID as taken; `refAppointments` filters in memory | todo |
 | 13 | promoCode | user | handlers respond twice | todo |
 | 14 | Hardening | all | CORS, helmet, upload limits, shutdown, health check, unused code and packages, Mongoose 9, README, `npm audit` | todo |
@@ -89,3 +89,7 @@ with `// @ts-nocheck` are typed when their feature is moved.
 ## Changed in step 10
 - Only the appointment's doctor adds or deletes a test; only the patient or referring hub uploads its result.
 - An upload without a file answers 400, a failed upload 502.
+
+## Changed in step 11
+- A missing blog answers 404 once. A missing image answers 400, a failed upload 502.
+- Only blog fields are accepted. An update without an image keeps the old one.

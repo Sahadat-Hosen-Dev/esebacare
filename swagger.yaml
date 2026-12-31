@@ -805,6 +805,79 @@ paths:
         "200": { description: OK }
         "403": { description: Not your appointment, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
         "404": { description: Not found, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/blogs":
+    get:
+      tags: [Blog]
+      summary: All posts, newest first
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [Blog]
+      summary: Add a post (admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          "multipart/form-data":
+            schema:
+              type: object
+              properties:
+                title: { type: string }
+                subTitle: { type: string }
+                header1: { type: string }
+                details1: { type: string }
+                header2: { type: string }
+                details2: { type: string }
+                header3: { type: string }
+                details3: { type: string }
+                image: { type: string, format: binary }
+      responses:
+        "201": { description: OK }
+        "400": { description: Missing field or image, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+        "502": { description: Upload failed, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/blogs/{id}":
+    get:
+      tags: [Blog]
+      summary: One post
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK }
+        "404": { description: Blog not found, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+    patch:
+      tags: [Blog]
+      summary: Change a post (admin)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          "multipart/form-data":
+            schema:
+              type: object
+              properties:
+                title: { type: string }
+                subTitle: { type: string }
+                header1: { type: string }
+                details1: { type: string }
+                header2: { type: string }
+                details2: { type: string }
+                header3: { type: string }
+                details3: { type: string }
+                image: { type: string, format: binary }
+      responses:
+        "200": { description: OK }
+        "403": { description: Admin only, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Blog not found, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+    delete:
+      tags: [Blog]
+      summary: Delete a post (admin)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK }
+        "403": { description: Admin only, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Blog not found, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
