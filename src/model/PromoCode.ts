@@ -1,8 +1,7 @@
-// @ts-nocheck -- old code, typed when its feature is moved
-import mongoose from "mongoose";
-const {Schema,model}=mongoose
+import { Schema, model } from "mongoose";
+import { IPromoCode } from "@src/types/promoCode";
 
-const promoCodeSchema=new Schema({
+const promoCodeSchema=new Schema<IPromoCode>({
     creatorId:{
         type:Schema.Types.ObjectId,
         ref:'User'
@@ -17,5 +16,5 @@ const promoCodeSchema=new Schema({
         require:true
     }
 })
-const PromoCode=model("PromoCode",promoCodeSchema)
+const PromoCode=model<IPromoCode>("PromoCode",promoCodeSchema)
 export default PromoCode;

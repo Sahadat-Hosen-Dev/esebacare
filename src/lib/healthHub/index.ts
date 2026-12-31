@@ -103,7 +103,14 @@ const findReferred = async (own: Own) => {
   return appointmentService.findReferred(own.id, hub.appointments);
 };
 
+/** Pharmacy name by hub id. */
+const findNames = async (ids: unknown[]) =>
+  new Map(
+    (await HealthHub.find({ _id: { $in: ids } }, "pharmacyName")).map((hub) => [String(hub._id), hub.pharmacyName ?? ""]),
+  );
+
 const healthHubService = {
+  findNames,
   findAllItems,
   findItemById,
   updateProfile,

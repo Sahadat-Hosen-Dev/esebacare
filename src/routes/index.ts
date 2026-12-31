@@ -1,3 +1,4 @@
+import promoCodeRouter from "./promoCode";
 import healthHubRouter from "./healthHub";
 import blogRouter from "./blog";
 import testRecommendationRouter from "./testRecommendation";
@@ -6,7 +7,6 @@ import prescriptionRouter from "./prescription";
 import applyForAppointmentRouter from "./applyForAppointment";
 import appointmentRouter from "./appointment";
 import { Router } from "express";
-import legacyRouter from "@src/legacy/routes";
 import authRouter from "./auth";
 import doctorRouter from "./doctor";
 import medicalRecordRouter from "./medicalRecord";
@@ -29,7 +29,7 @@ router.use(medicinInstructionRouter);
 router.use(testRecommendationRouter);
 router.use(blogRouter);
 router.use(healthHubRouter);
+router.use(promoCodeRouter);
 // Feature routers go above this line
-router.use(legacyRouter);
 
 export default router;

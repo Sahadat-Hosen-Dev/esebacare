@@ -23,7 +23,7 @@ with `// @ts-nocheck` are typed when their feature is moved.
 | 10 | testRecommendation | appointment | no owner check | done |
 | 11 | blog | - | upload errors crash the handler | done |
 | 12 | healthHub | appointment | public list shows NID and payment number; update sets `pharmacyImage` twice and rejects a hub's own NID as taken; `refAppointments` filters in memory | done |
-| 13 | promoCode | user | handlers respond twice | todo |
+| 13 | promoCode | user | handlers respond twice | done |
 | 14 | Hardening | all | CORS, helmet, upload limits, shutdown, health check, unused code and packages, Mongoose 9, README, `npm audit` | todo |
 
 ## Behaviour changes waiting for a decision
@@ -98,3 +98,8 @@ with `// @ts-nocheck` are typed when their feature is moved.
 - The public list has no NID, payment account or referral list.
 - A hub reads and changes only itself, and can no longer set its own `status`.
 - Saving your own NID or registration number is no longer refused.
+
+## Changed in step 13
+- A hub reads and renames only its own code; the percentage is the admin's. An admin edit no longer moves the code to the admin.
+- `promoCodeValidate` uses the logged-in user. Each request gets one answer; an empty list answers `[]`.
+- `src/legacy/` is gone.
