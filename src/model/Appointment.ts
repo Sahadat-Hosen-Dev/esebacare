@@ -45,6 +45,9 @@ const appointmentSchema=new Schema({
         default: false
       },
     transactionId:String,
+    // The booked slot, so a payment callback does not have to trust its URL
+    scheduleID:String,
+    slotID:String,
     totalFee:Number
 },{ timestamps: true })
 const Appointment=model('Appointment',appointmentSchema)

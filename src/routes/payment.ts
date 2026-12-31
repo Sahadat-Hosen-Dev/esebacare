@@ -1,4 +1,4 @@
-import { RequestHandler, Router } from "express";
+import express, { RequestHandler, Router } from "express";
 import paymentControllers from "@src/api/v1/payment";
 import authenticate from "@src/middleware/authenticate";
 import authorize from "@src/middleware/authorize";
@@ -23,8 +23,13 @@ router.post(
   paymentControllers.bookFree as unknown as RequestHandler,
 );
 
-router.post("/payment/success", paymentControllers.success);
-router.post("/payment/fail", paymentControllers.fail);
-router.post("/payment/cancel", paymentControllers.cancel);
+// SSLCommerz posts forms. These routes have no login: each one checks the transaction itself
+const form = express.urlencoded({ extended: false });
+const { successSchema, transactionSchema, ipnSchema } = paymentValidations;
+
+router.post("/payment/success", form, validate(successSchema), paymentControllers.success);
+router.post("/payment/fail", form, validate(transactionSchema), paymentControllers.fail);
+router.post("/payment/cancel", form, validate(transactionSchema), paymentControllers.cancel);
+router.post("/ipn", form, validate(ipnSchema), paymentControllers.ipn);
 
 export default router;

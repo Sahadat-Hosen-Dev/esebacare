@@ -155,6 +155,126 @@ paths:
       responses:
         "201": { description: OK }
         "400": { description: Invalid input, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/initApplyForPayment":
+    post:
+      tags: [Payment]
+      summary: Book a slot and get the SSLCommerz payment page
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: object
+              required: [doctorID, scheduleID, slotID, timeValue, dateValue, age, dateOfBirth, fullName, gender, height, weight, totalFee]
+              properties:
+                doctorID: { type: string }
+                scheduleID: { type: string }
+                slotID: { type: string }
+                timeValue: { type: string }
+                dateValue: { type: string }
+                age: { type: string }
+                dateOfBirth: { type: string }
+                fullName: { type: string }
+                gender: { type: string }
+                height: { type: string }
+                weight: { type: string }
+                totalFee: { type: string }
+      responses:
+        "200": { description: OK }
+        "400": { description: Invalid input, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/freeAppointments":
+    post:
+      tags: [Payment]
+      summary: Book a slot with a 100% promo code
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: object
+              required: [doctorID, scheduleID, slotID, timeValue, dateValue, age, dateOfBirth, fullName, gender, height, weight]
+              properties:
+                doctorID: { type: string }
+                scheduleID: { type: string }
+                slotID: { type: string }
+                timeValue: { type: string }
+                dateValue: { type: string }
+                age: { type: string }
+                dateOfBirth: { type: string }
+                fullName: { type: string }
+                gender: { type: string }
+                height: { type: string }
+                weight: { type: string }
+      responses:
+        "200": { description: OK }
+        "400": { description: Invalid input, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/payment/success":
+    post:
+      tags: [Payment]
+      summary: SSLCommerz return after payment
+      requestBody:
+        required: true
+        content:
+          "application/x-www-form-urlencoded":
+            schema:
+              type: object
+              required: [tran_id, val_id]
+              properties:
+                tran_id: { type: string }
+                val_id: { type: string }
+      responses:
+        "302": { description: Redirect to the frontend }
+        "400": { description: Invalid input, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/payment/fail":
+    post:
+      tags: [Payment]
+      summary: SSLCommerz return after a failure
+      requestBody:
+        required: true
+        content:
+          "application/x-www-form-urlencoded":
+            schema:
+              type: object
+              required: [tran_id]
+              properties:
+                tran_id: { type: string }
+      responses:
+        "302": { description: Redirect to the frontend }
+        "400": { description: Invalid input, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/payment/cancel":
+    post:
+      tags: [Payment]
+      summary: SSLCommerz return after cancelling
+      requestBody:
+        required: true
+        content:
+          "application/x-www-form-urlencoded":
+            schema:
+              type: object
+              required: [tran_id]
+              properties:
+                tran_id: { type: string }
+      responses:
+        "302": { description: Redirect to the frontend }
+        "400": { description: Invalid input, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/ipn":
+    post:
+      tags: [Payment]
+      summary: SSLCommerz server notification
+      requestBody:
+        required: true
+        content:
+          "application/x-www-form-urlencoded":
+            schema:
+              type: object
+              required: [tran_id]
+              properties:
+                tran_id: { type: string }
+      responses:
+        "200": { description: OK }
+        "400": { description: Invalid input, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }

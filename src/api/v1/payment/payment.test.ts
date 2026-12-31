@@ -9,6 +9,7 @@ import ApplyForAppointment from "@src/model/ApplyForAppointment";
 import Doctor from "@src/model/Doctor";
 import HealthHub from "@src/model/HealthHub";
 import Patient from "@src/model/Patient";
+import PromoCode from "@src/model/PromoCode";
 import User from "@src/model/User";
 
 const gateway = vi.hoisted(() => ({ init: vi.fn(), validate: vi.fn() }));
@@ -130,7 +131,9 @@ describe("POST /api/initApplyForPayment", () => {
   it("adds a booking made by a health hub to the hub", async () => {
     await startPayment({ patientID: null, referenceHealhtHubID: hub.id }, hub.token);
     await vi.waitFor(async () => expect((await HealthHub.findById(hub.id))!.appointments).toHaveLength(1));
-    expect(String((await Appointment.findOne())!.referenceHealhtHubID)).toBe(hub.id);
+    const appointment = (await Appointment.findOne())!;
+    expect(String(appointment.referenceHealhtHubID)).toBe(hub.id);
+    expect(appointment.patient).toBeUndefined();
   });
 
   it("rejects missing fields", async () => {
@@ -167,5 +170,121 @@ describe("POST /api/freeAppointments", () => {
     const res = await send("/api/freeAppointments", booking({ slotID: "" }));
     expect(res.status).toBe(400);
     expect(res.body.message).toBe("Invalid Data! All Filled must be required.");
+  });
+});
+
+/** A patient types a code on the payment page */
+const applyCode = async (percentage: number, creatorId = new mongoose.Types.ObjectId()) => {
+  await PromoCode.create({ code: `P${percentage}`, percentage, creatorId });
+  return send("/api/promoCodeValidate", { code: `P${percentage}`, userId: patient.id }).expect(200);
+};
+
+describe("price", () => {
+  it.each([1, 450, 0.5])("charges the doctor's fee when the browser claims %d without a code", async (totalFee) => {
+    await startPayment({ totalFee });
+    expect(gateway.init.mock.calls[0][0].total_amount).toBe(500);
+    expect((await Appointment.findOne())!.totalFee).toBe(500);
+  });
+
+  it("gives the discount of an applied code and credits the health hub that owns it", async () => {
+    const res = await applyCode(10, new mongoose.Types.ObjectId(hub.id));
+    expect(res.body.author).toEqual({ _id: hub.id, role: "healthHub" });
+    await startPayment({ totalFee: 450 });
+    const appointment = (await Appointment.findOne())!;
+    expect(appointment.totalFee).toBe(450);
+    expect(String(appointment.referenceHealhtHubID)).toBe(hub.id);
+  });
+
+  it("ignores a patient id and health hub sent by the browser", async () => {
+    await startPayment({ patientID: hub.id, referenceHealhtHubID: hub.id });
+    const appointment = (await Appointment.findOne())!;
+    expect(String(appointment.patient)).toBe(patient.id);
+    expect(appointment.referenceHealhtHubID).toBeUndefined();
+  });
+
+  it("books for free only with an applied 100% code", async () => {
+    const refused = await send("/api/freeAppointments", booking({ totalFee: 0 }));
+    expect(refused.status).toBe(400);
+    expect(await Appointment.countDocuments()).toBe(0);
+
+    await applyCode(100);
+    const res = await send("/api/freeAppointments", booking({ totalFee: 0 }));
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      message: "successfully applied for free appointment",
+      freeAppointmentId: String((await Appointment.findOne())!._id),
+    });
+    expect((await ApplyForAppointment.findOne())!.status).toBe("free");
+    expect(await slotStatus()).toBe("booked");
+  });
+
+  it("refuses a slot that is already booked", async () => {
+    await pay(await startPayment());
+    const res = await send("/api/initApplyForPayment", booking());
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe("This slot is not available");
+    expect(await Appointment.countDocuments()).toBe(1);
+  });
+
+  it.each([
+    ["rejects", () => gateway.init.mockRejectedValue(new Error("down"))],
+    ["answers without a page", () => gateway.init.mockResolvedValue({ status: "FAILED" })],
+  ])("removes the booking when the gateway %s", async (_name, fail) => {
+    fail();
+    const res = await send("/api/initApplyForPayment", booking());
+    expect(res.status).toBe(502);
+    expect(await Appointment.countDocuments()).toBe(0);
+    expect(await ApplyForAppointment.countDocuments()).toBe(0);
+  });
+});
+
+describe("forged callbacks", () => {
+  it.each([
+    ["an invalid payment", { status: "INVALID_TRANSACTION" }],
+    ["a smaller amount", { amount: "10" }],
+    ["another transaction", { tran_id: "other" }],
+    ["another currency", { currency: "USD" }],
+  ])("does not mark paid for %s", async (_name, answer) => {
+    const res = await pay(await startPayment(), answer);
+    expect(res.headers.location).toBe("http://front.test/fail");
+    expect((await ApplyForAppointment.findOne())!.status).toBe("Unpayed");
+    expect(await slotStatus()).toBe("available");
+  });
+
+  it("does not mark paid without a validation id", async () => {
+    const data = await startPayment();
+    for (const val_id of [undefined, "a&store_id=x"]) {
+      const res = await callback(data.success_url, { tran_id: data.tran_id, ...(val_id && { val_id }) });
+      expect(res.status).toBe(400);
+    }
+    expect(gateway.validate).not.toHaveBeenCalled();
+  });
+
+  it("never removes a health hub, a paid booking or anything named in the URL", async () => {
+    const data = await startPayment();
+    await pay(data);
+    const appointment = (await Appointment.findOne())!;
+    const url = `${data.fail_url}?appointmentID=${appointment._id}&referenceHealhtHubID=${hub.id}`;
+    await callback(url, { tran_id: data.tran_id });
+    await callback(url, { tran_id: "unknown" });
+    expect(await HealthHub.countDocuments()).toBe(1);
+    expect(await Appointment.countDocuments()).toBe(1);
+    expect(await ApplyForAppointment.countDocuments()).toBe(1);
+  });
+
+  it("validates a repeated success only once", async () => {
+    const data = await startPayment();
+    await pay(data);
+    const again = await pay(data);
+    expect(again.headers.location).toBe(`http://front.test/success/${data.tran_id}`);
+    expect(gateway.validate).toHaveBeenCalledOnce();
+  });
+
+  it("confirms a payment from the IPN alone", async () => {
+    const data = await startPayment();
+    gateway.validate.mockResolvedValue({ status: "VALIDATED", tran_id: data.tran_id, amount: "500", currency: "BDT" });
+    await callback(data.ipn_url, { tran_id: data.tran_id, val_id: "V1", status: "VALID" }).expect(200);
+    expect((await ApplyForAppointment.findOne())!.status).toBe("Payed");
+    expect(await slotStatus()).toBe("booked");
   });
 });

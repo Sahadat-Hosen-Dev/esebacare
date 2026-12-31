@@ -1,25 +1,14 @@
-import { IInitPaymentInput } from "@src/types/payment";
-
-interface Booking {
-  appointmentId: unknown;
-  requestId: unknown;
-  transactionId: string;
-}
-
 /** The request SSLCommerz needs. It requires customer and shipping fields we do not collect. */
-export const gatewayData = (input: IInitPaymentInput, booking: Booking) => {
-  const { doctorID, scheduleID, slotID, patientID, referenceHealhtHubID, totalFee } = input;
-  const { appointmentId, requestId, transactionId } = booking;
+export const gatewayData = (totalFee: number, transactionId: string) => {
   const api = process.env.API_BASE_URL;
-  const back = `applyAppointmentID=${requestId}&doctorID=${doctorID}&patientID=${patientID}&appointmentID=${appointmentId}&referenceHealhtHubID=${referenceHealhtHubID}`;
 
   return {
     total_amount: totalFee,
     currency: "BDT",
     tran_id: transactionId,
-    success_url: `${api}/payment/success?applyAppointmentID=${requestId}&doctorID=${doctorID}&scheduleID=${scheduleID}&slotID=${slotID}&transactionId=${transactionId}`,
-    fail_url: `${api}/payment/fail?${back}`,
-    cancel_url: `${api}/payment/cancel?${back}`,
+    success_url: `${api}/payment/success`,
+    fail_url: `${api}/payment/fail`,
+    cancel_url: `${api}/payment/cancel`,
     ipn_url: `${api}/ipn`,
     shipping_method: "Courier",
     product_name: "Appointment",

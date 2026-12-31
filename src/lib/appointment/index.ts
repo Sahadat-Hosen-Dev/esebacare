@@ -6,6 +6,12 @@ const removeById = async (id: unknown) => {
   await Appointment.findByIdAndDelete(id);
 };
 
-const appointmentService = { create, removeById };
+const findByTransactionId = (transactionId: string) => Appointment.findOne({ transactionId });
+
+const appointmentService = {
+  create,
+  removeById,
+  findByTransactionId,
+};
 
 export default appointmentService;

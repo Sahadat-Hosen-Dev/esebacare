@@ -1,5 +1,6 @@
 // @ts-nocheck -- old routes; each feature step removes its part
 import { Router } from 'express'
+import patientService from '@src/lib/patient'
 import mongoose from 'mongoose'
 import { format, isEqual } from 'date-fns'
 import authenticate from '@src/middleware/authenticate'
@@ -696,14 +697,14 @@ router.post('/api/promoCode',authenticate,authorize(['admin']),async(req,res,nex
 router.post('/api/promoCodeValidate',authenticate,authorize(['patient','healthHub']),async(req,res,next)=>{
     const {code,userId}=req.body
     const user=await User.findById({_id:userId})
-    const promoCode=await PromoCode.findOne({code}).populate('creatorId')
+    const promoCode=await PromoCode.findOne({code}).populate('creatorId','username role')
     if(!promoCode){
         return res.status(400).json({valid:false,message:"Invalid promo code"})
     }
 
-    if(user?.role==='patient'){
-        console.log(promoCode)
-        const response={
+    if(req.user.role==='patient') await patientService.setPromoCode(req.user._id,code)
+
+    if(user?.role==='patient'){        const response={
             valid:'patient',
             percent:promoCode.percentage,
             author:promoCode?.creatorId

@@ -23,7 +23,9 @@ const patientSchema=new Schema({
             ref:'Appointment'
         }
     ],
-    image:String || ""
+    image:String || "",
+    // Last promo code this patient applied; the server prices bookings from it
+    appliedPromoCode:String
 })
 
 const Patient=model('Patient',patientSchema);

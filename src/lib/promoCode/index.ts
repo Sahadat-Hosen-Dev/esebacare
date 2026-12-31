@@ -16,6 +16,12 @@ const removeByOwners = async (ids: unknown[]) => {
   await PromoCode.deleteMany({ creatorId: { $in: ids } });
 };
 
-const promoCodeService = { createForOwner, removeByOwners };
+const findByCode = (code: string) => PromoCode.findOne({ code });
+
+const promoCodeService = {
+  createForOwner,
+  removeByOwners,
+  findByCode,
+};
 
 export default promoCodeService;

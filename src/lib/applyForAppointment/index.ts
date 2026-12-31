@@ -10,6 +10,14 @@ const removeById = async (id: unknown) => {
   await ApplyForAppointment.findByIdAndDelete(id);
 };
 
-const applyForAppointmentService = { create, setStatus, removeById };
+const findByAppointmentId = (appointmentID: unknown) =>
+  ApplyForAppointment.findOne({ appointmentID: String(appointmentID) });
+
+const applyForAppointmentService = {
+  create,
+  setStatus,
+  removeById,
+  findByAppointmentId,
+};
 
 export default applyForAppointmentService;

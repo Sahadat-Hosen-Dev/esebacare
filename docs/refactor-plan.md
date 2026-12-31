@@ -5,15 +5,15 @@ names, status codes and response shapes. Stored typos (`phanmacyReg`, `reference
 `panding`) stay. Each feature: tests on the old code, move, commit, then fix its security holes in a
 second commit.
 
-Layout: `src/{routes, api/v1/<f>/controllers, lib/<f>, model, types/<f>, validations/<f>, jobs}`. `auth` is
-the example to copy. `src/legacy/` holds the routes not yet moved and shrinks with each step. Moved files
+Layout: `src/{routes, api/v1/<f>/controllers, lib/<f>, model, types/<f>, validations/<f>, jobs}`. `auth` and
+`payment` are the examples to copy. `src/legacy/` holds the routes not yet moved and shrinks with each step. Moved files
 with `// @ts-nocheck` are typed when their feature is moved.
 
 | # | Feature | Depends on | Problems to fix | Status |
 |---|---|---|---|---|
 | 1 | Foundation | - | - | done |
 | 2 | auth | - | anyone can register as admin; any patient can set any password; cron deletes all unverified users; OTP from `Math.random`, no rate limit; query objects such as `{"$ne": null}` are accepted as `credential` | done |
-| 3 | payment and booking | doctor, appointment models | fail/cancel need no login and delete the health hub; success is not verified; fee comes from the client; free booking gives 500 without `referenceHealhtHubID` | todo |
+| 3 | payment and booking | doctor, appointment models | fail/cancel need no login and delete the health hub; success is not verified; fee comes from the client; free booking gives 500 without `referenceHealhtHubID` | done |
 | 4 | medicalRecord | appointment | no login on read or write | todo |
 | 5 | user | - | one database query per doctor | todo |
 | 6 | patient | - | no owner check | todo |
@@ -23,7 +23,7 @@ with `// @ts-nocheck` are typed when their feature is moved.
 | 10 | testRecommendation | appointment | no owner check | todo |
 | 11 | blog | - | upload errors crash the handler | todo |
 | 12 | healthHub | appointment | public list shows NID and payment number; update sets `pharmacyImage` twice and rejects a hub's own NID as taken; `refAppointments` filters in memory | todo |
-| 13 | promoCode | user | `promoCodeValidate` returns the author's password hash; handlers respond twice | todo |
+| 13 | promoCode | user | handlers respond twice | todo |
 | 14 | Hardening | all | CORS, helmet, upload limits, shutdown, health check, unused code and packages, Mongoose 9, README, `npm audit` | todo |
 
 ## Behaviour changes waiting for a decision
@@ -45,3 +45,12 @@ with `// @ts-nocheck` are typed when their feature is moved.
 - Asking for a password reset by phone answers 400 (before, no answer at all).
 - Health hubs can choose "Bank" as payment service (before, their profile was not saved).
 - Invalid input answers `{ message, field }`.
+
+## Changed in step 3
+- The server sets the fee from the doctor. A discount needs the promo code applied through `promoCodeValidate`.
+- A slot that is not available cannot be booked. A gateway failure answers 502.
+- A payment counts only after SSLCommerz validates it. `/ipn` added. `SSLCOMMERZ_LIVE=true` for live.
+- Fail and cancel remove only unpaid bookings, found by transaction id. No health hub is deleted.
+- `promoCodeValidate` no longer sends the code owner's password hash.
+- New fields: `Appointment.scheduleID`, `Appointment.slotID`, `Patient.appliedPromoCode`.
+- A payment started before this deploy is confirmed, but its slot is not marked booked.

@@ -38,12 +38,20 @@ const bookSlot = async ({ doctorID, scheduleID, slotID }: ISlot) => {
   );
 };
 
+/** The doctor's fee, if the slot exists and is still free. */
+const findAvailableSlotFee = async ({ doctorID, scheduleID, slotID }: ISlot): Promise<number | null> => {
+  const doctor = await Doctor.findById(doctorID);
+  const slot = doctor?.schedule.id(scheduleID)?.slots.id(slotID);
+  return slot?.status === "available" ? (doctor!.fee ?? null) : null;
+};
+
 const doctorService = {
   createProfile,
   removeProfiles,
   addRequest,
   removeRequest,
   bookSlot,
+  findAvailableSlotFee,
 };
 
 export default doctorService;
