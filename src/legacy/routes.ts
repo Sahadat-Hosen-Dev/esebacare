@@ -13,7 +13,7 @@ import TestRecommendation from '@src/model/TestRecommendation'
 import MedicinInstruction from '@src/model/MedicinInstruction'
 import Prescription from '@src/model/Prescription'
 import ApplyForAppointment from '@src/model/ApplyForAppointment'
-import MedicalRecord from '@src/model/MedicalRecord'
+import medicalRecordService from '@src/lib/medicalRecord'
 import PromoCode from '@src/model/PromoCode'
 import Blog from '@src/model/Blog'
 import HealthHub from '@src/model/HealthHub'
@@ -116,9 +116,7 @@ router.patch('/api/patientAppointment/:id',authenticate,authorize(['patient']),a
     },{new:true})
 
     if(updatedAppointment){
-        await MedicalRecord.create({
-            medicalRecord:appointmentID
-        })
+        await medicalRecordService.create(appointmentID)
     }
 
     /**If permanently delete Appointment */
@@ -410,9 +408,7 @@ router.delete('/api/appointments/:id',authenticate,authorize(['admin']),async(re
     const deletedAppointment=await Appointment.findByIdAndDelete(id)
     res.status(200).json({message:"Deleted Successfully!"})
     if(deletedAppointment){
-        await MedicalRecord.create({
-            medicalRecord:id
-        })
+        await medicalRecordService.create(id)
     }
 })
 
@@ -645,31 +641,6 @@ router.delete('/api/applyForAppointments/:id',authenticate,authorize(['doctor'])
         $pull:{applyForAppointments:deletedApply._id}
     })
     res.status(200).json({message:'Deleted Successfully'})
-})
-
-
-/**Medical Record */
-router.post('/api/medicalRecord',async(req,res)=>{
-    const {appointmentID}=req.body
-    const medicalRecord=await MedicalRecord.create({
-        medicalRecord:appointmentID
-    })
-    res.status(200).json(medicalRecord)
-})
-
-router.get('/api/medicalRecord',async(req,res)=>{
-    const medicalRecord=await MedicalRecord.find().populate({
-        path:'medicalRecord',
-        populate:[
-            {path:'patient'},
-            {path:'doctor'},
-            {path:'testRecommendation'},
-            {path:'prescription',
-                populate:'medicinInstructions'
-            }
-        ]
-    })
-    res.status(200).json(medicalRecord)
 })
 
 
