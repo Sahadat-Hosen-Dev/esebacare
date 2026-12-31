@@ -23,48 +23,6 @@ import error from './error'
 
 const router = Router()
 
-/**User */
-router.get('/api/users',authenticate,authorize(['admin']),async(req,res,next)=>{
-    const users=await User.find({
-        accountVerified:true
-    }).select('-password -resetPasswordToken -resetPasswordExpire -verificationCode -verificationCodeExpire')
-
-    const allUsers = await users.reduce(async (accPromise, cur) => {
-        const acc = await accPromise;
-        if(cur.role==='patient' || cur.role==='admin'){
-            acc.push(cur)
-        }
-        if(cur.role==='healthHub'){
-            acc.push(cur)
-        }
-        if (cur.role === 'doctor') {
-            const findDoctor = await Doctor.findById(cur._id); // ✅ No ObjectId needed
-            if (findDoctor?.isValid) {
-                acc.push(cur);
-            }
-        }
-        return acc;
-    }, Promise.resolve([]));
-    res.status(200).json(allUsers)
-})
-
-router.delete('/api/users/:id',authenticate,authorize(['admin']),async(req,res)=>{
-    const {id}=req.params
-    const user=await User.findById(id)
-    user?.role==='patient' && await Patient.findByIdAndDelete(id)
-    user?.role==='doctor' && await Doctor.findByIdAndDelete(id)
-
-    if(user?.role==='healthHub'){
-        await HealthHub.findByIdAndDelete(id)
-        await PromoCode.deleteOne({ creatorId:id });
-    }
-
-    await User.findByIdAndDelete(id)
-    
-    res.status(200).json({message:'User Deleted Successfully'})
-})
-
-
 /**Patient*/
 router.get('/api/patient/:id',authenticate,authorize(['patient']),async(req,res)=>{
     const {id}=req.params

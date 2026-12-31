@@ -1,3 +1,7 @@
+import doctorService from "@src/lib/doctor";
+import healthHubService from "@src/lib/healthHub";
+import patientService from "@src/lib/patient";
+import promoCodeService from "@src/lib/promoCode";
 import User from "@src/model/User";
 import { IUser } from "@src/types/auth";
 
@@ -28,7 +32,35 @@ const removeMany = async (ids: unknown[]) => {
   await User.deleteMany({ _id: { $in: ids } });
 };
 
+/** Verified accounts; a doctor appears once approved. */
+const findAllItems = async () => {
+  const users = await User.find({ accountVerified: true }).select(
+    "-password -resetPasswordToken -resetPasswordExpire -verificationCode -verificationCodeExpire",
+  );
+
+  const listed = [];
+  for (const user of users) {
+    if (user.role === "doctor" && !(await doctorService.isApproved(user._id))) continue;
+    listed.push(user);
+  }
+  return listed;
+};
+
+/** Delete an account with its profile. Appointments and records stay as history. */
+const removeItem = async ({ id }: { id: string }) => {
+  const user = await User.findById(id);
+  if (user?.role === "patient") await patientService.removeProfiles([id]);
+  if (user?.role === "doctor") await doctorService.removeProfiles([id]);
+  if (user?.role === "healthHub") {
+    await healthHubService.removeProfiles([id]);
+    await promoCodeService.removeByOwners([id]);
+  }
+  await User.findByIdAndDelete(id);
+};
+
 const userService = {
+  findAllItems,
+  removeItem,
   findById,
   findByCredential,
   findVerifiedByCredential,

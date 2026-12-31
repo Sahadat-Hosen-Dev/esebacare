@@ -18,6 +18,8 @@ const createProfile = async (userId: string, data: Record<string, unknown>, imag
   });
 };
 
+const isApproved = async (id: unknown) => Boolean((await Doctor.findById(id))?.isValid);
+
 const removeProfiles = async (ids: unknown[]) => {
   await Doctor.deleteMany({ _id: { $in: ids } });
 };
@@ -46,6 +48,7 @@ const findAvailableSlotFee = async ({ doctorID, scheduleID, slotID }: ISlot): Pr
 };
 
 const doctorService = {
+  isApproved,
   createProfile,
   removeProfiles,
   addRequest,
