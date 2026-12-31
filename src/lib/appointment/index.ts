@@ -91,7 +91,12 @@ const setPrescription = async (id: unknown, prescription: unknown) => {
   await Appointment.findByIdAndUpdate(id, { $set: { prescription } });
 };
 
+const addTest = async (id: unknown, testId: unknown) => {
+  await Appointment.findByIdAndUpdate(id, { $push: { testRecommendation: testId } });
+};
+
 const appointmentService = {
+  addTest,
   findByPrescription,
   setPrescription,
   findAllItems,

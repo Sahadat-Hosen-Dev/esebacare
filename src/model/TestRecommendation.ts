@@ -1,10 +1,8 @@
-// @ts-nocheck -- old code, typed when its feature is moved
-import mongoose from 'mongoose';
-const {Schema,model}=mongoose
+import { Schema, model } from "mongoose";
+import { ITestRecommendation } from "@src/types/testRecommendation";
 
-const testRecommendationSchema=new Schema({
-    testName:String,
-    image:String
-})
-const TestRecommendation=model('TestRecommendation',testRecommendationSchema)
+const testRecommendationSchema = new Schema<ITestRecommendation>({ testName: String, image: String });
+
+const TestRecommendation = model<ITestRecommendation>("TestRecommendation", testRecommendationSchema);
+
 export default TestRecommendation;

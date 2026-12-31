@@ -23,41 +23,6 @@ import error from './error'
 
 const router = Router()
 
-/**TestRecommendation */
-router.post('/api/testRecommendations',authenticate,authorize(['doctor']),async(req,res)=>{
-    const {testName,image,apppintmentID}=req.body
-    const testRecommendation=await TestRecommendation.create({
-        testName,
-        image
-    })
-    await Appointment.findByIdAndUpdate(
-        apppintmentID,
-        {$push:{testRecommendation:testRecommendation._id}},
-        {new:true}
-    )
-    res.status(200).json(testRecommendation)
-})
-
-router.patch('/api/testRecommendations/:id',authenticate,authorize(['patient','healthHub']),upload.single('image'),async(req,res)=>{
-    const {id}=req.params
-    const localFilePath=req.file.path //uploads\1734292049754-download.jpeg
-    const cloudinaryResponse=await uploadOnCloudinary(localFilePath)
-    const imageUrl=cloudinaryResponse.url 
-
-    const updatedTest=await TestRecommendation.findByIdAndUpdate(id,{
-        $set:{image:imageUrl}
-    },{new:true})
-    res.status(200).json({message:'Updated Successfully',updatedTest})
-})
-
-router.delete('/api/testRecommendations/:id',authenticate,authorize(['doctor']),async(req,res)=>{
-    const {id}=req.params
-    const deletedTest=await TestRecommendation.findByIdAndDelete(id)
-    res.status(200).json({message:'Deleted Successfully'})
-})
-
-
-
 /**PromoCode */
 router.post('/api/promoCode',authenticate,authorize(['admin']),async(req,res,next)=>{
     const {creatorId,code,percentage,expiryDate,usageLimit}=req.body;
