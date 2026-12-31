@@ -1,9 +1,7 @@
-// @ts-nocheck -- old code, typed when its feature is moved
-import mongoose from 'mongoose';
-import Patient from './Patient';
-const {Schema,model}=mongoose;
+import { Schema, model } from "mongoose";
+import { IApplyForAppointment } from "@src/types/appointment";
 
-const applyForAppointmentSchema=new Schema({
+const applyForAppointmentSchema=new Schema<IApplyForAppointment>({
     date:Date,
     time:String,
     doctorID:String,
@@ -21,5 +19,5 @@ const applyForAppointmentSchema=new Schema({
         default:'Unpayed'
     }
 })
-const ApplyForAppointment=model('ApplyForAppointment',applyForAppointmentSchema)
+const ApplyForAppointment=model<IApplyForAppointment>('ApplyForAppointment',applyForAppointmentSchema)
 export default ApplyForAppointment;

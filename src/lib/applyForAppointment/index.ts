@@ -13,7 +13,10 @@ const removeById = async (id: unknown) => {
 const findByAppointmentId = (appointmentID: unknown) =>
   ApplyForAppointment.findOne({ appointmentID: String(appointmentID) });
 
+const findById = (id: string) => ApplyForAppointment.findById(id);
+
 const applyForAppointmentService = {
+  findById,
   create,
   setStatus,
   removeById,

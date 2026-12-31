@@ -1,8 +1,7 @@
-// @ts-nocheck -- old code, typed when its feature is moved
-import mongoose from 'mongoose';
-const {Schema,model}=mongoose;
+import { Schema, model } from "mongoose";
+import { IAppointment } from "@src/types/appointment";
 
-const appointmentSchema=new Schema({
+const appointmentSchema=new Schema<IAppointment>({
     date:Date,
     time:String,
     googleMeetLink:String,
@@ -50,5 +49,5 @@ const appointmentSchema=new Schema({
     slotID:String,
     totalFee:Number
 },{ timestamps: true })
-const Appointment=model('Appointment',appointmentSchema)
+const Appointment=model<IAppointment>('Appointment',appointmentSchema)
 export default Appointment;

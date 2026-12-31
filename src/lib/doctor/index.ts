@@ -152,7 +152,12 @@ const removeSlot = async ({ id, user, scheduleID, slotID }: { id: string; user: 
   await Doctor.updateOne({ _id: id, "schedule._id": scheduleID }, { $pull: { "schedule.$.slots": { _id: slotID } } });
 };
 
+const addAppointment = async (doctorId: unknown, appointmentId: unknown) => {
+  await Doctor.findByIdAndUpdate(doctorId, { $push: { appointments: appointmentId } });
+};
+
 const doctorService = {
+  addAppointment,
   findAllItems,
   findRequested,
   findItemById,

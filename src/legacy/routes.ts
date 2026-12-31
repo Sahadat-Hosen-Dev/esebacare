@@ -23,101 +23,6 @@ import error from './error'
 
 const router = Router()
 
-/**Appointment */
-router.post('/api/appointment',authenticate,authorize(['patient','healthHub']),async(req,res)=>{
-    console.log(req.body)
-    const {date, time, googleMeetLink, patientID, doctorID}=req.body
-    try{
-        if (!date || !time || !googleMeetLink || !patientID || !doctorID) {
-            return res.status(400).json({ message: 'All fields are required' });
-        }
-        const appointment=await Appointment.create({
-            date,
-            time,
-            googleMeetLink,
-            patient:patientID,
-            doctor:doctorID,
-        })
-        res.status(200).json(appointment)
-    }catch(e){
-        next(error)
-    }
-})
-
-router.get('/api/appointments',authenticate,authorize(['doctor','healthHub','admin','patient']),async(req,res)=>{
-    const appointment=await Appointment.find().sort('-createdAt').populate('patient').populate('doctor').populate('testRecommendation').populate({
-        path: 'prescription',
-        populate: {
-            path: 'medicinInstructions', 
-        },
-    })
-    res.status(200).json(appointment)
-})
-
-router.delete('/api/appointments/:id',authenticate,authorize(['admin']),async(req,res)=>{
-    const {id}=req.params
-    const deletedAppointment=await Appointment.findByIdAndDelete(id)
-    res.status(200).json({message:"Deleted Successfully!"})
-    if(deletedAppointment){
-        await medicalRecordService.archive(id)
-    }
-})
-
-router.patch('/api/appointments/:id',authenticate,authorize(['doctor']),async(req,res)=>{
-    const {id}=req.params
-    const {date,time,googleMeetLink,reqApplyedID,status}=req.body
-    const updatedAppointment=await Appointment.findByIdAndUpdate(id,{
-        $set: {
-            date,
-            time,
-            googleMeetLink,
-            status
-        }
-    },{new:true})
-    await Doctor.findByIdAndUpdate(updatedAppointment.doctor,{
-        $push:{appointments:updatedAppointment._id}
-    })
-    await ApplyForAppointment.findByIdAndDelete(reqApplyedID)
-    await Doctor.findByIdAndUpdate(updatedAppointment.doctor,{
-        $pull:{applyForAppointments:reqApplyedID}
-    })
-    res.status(200).json({message:'Updated Successfully',updatedAppointment})
-})
-
-router.get('/api/appointments/:id',authenticate,authorize(['patient','healthHub','doctor']),async(req,res)=>{
-    const {id}=req.params
-    const appointment=await Appointment.findById(id).populate('patient').populate('doctor').populate('testRecommendation').populate({
-        path: 'prescription',
-        populate: {
-            path: 'medicinInstructions', 
-        },
-    })
-    res.status(200).json(appointment)
-})
-
-router.patch('/api/appointments/status/:id',authenticate,authorize(['doctor']),async(req,res)=>{
-    
-    const {id}=req.params
-     await Appointment.findByIdAndUpdate(id,{
-        $set: {
-            status:"completed"
-        }
-    },{new:true})
-    res.status(200).json({success:true,message:"updated status"})
-})
-
-router.patch('/api/appointments/referredPayment/:id',authenticate,authorize(['admin']),async(req,res)=>{
-    const {id}=req.params
-    const {referredPayment}=req.body
-     await Appointment.findByIdAndUpdate(id,{
-        $set: {
-            referredPayment
-        }
-    },{new:true})
-    res.status(200).json({success:true,message:"updated referredPayment"})
-})
-
-
 /**TestRecommendation */
 router.post('/api/testRecommendations',authenticate,authorize(['doctor']),async(req,res)=>{
     const {testName,image,apppintmentID}=req.body
@@ -274,25 +179,6 @@ router.patch('/api/applyForAppointments/:id',authenticate,authorize(['doctor']),
     res.status(200).json({message:'Updated Successfully'})
 })
 
-router.delete('/api/applyForAppointments/:id',authenticate,authorize(['doctor']),async(req,res)=>{
-    const {id}=req.params
-    const deletedApply=await ApplyForAppointment.findByIdAndDelete(id)
-
-    await Appointment.findByIdAndUpdate(deletedApply.appointmentID,{
-        $set:{
-            status:'cancelled'
-        }
-    })
-
-    await Doctor.findByIdAndUpdate(deletedApply.doctorID,{
-        $push:{appointments:deletedApply.appointmentID}
-    })
-
-    await Doctor.findByIdAndUpdate(deletedApply.doctorID,{
-        $pull:{applyForAppointments:deletedApply._id}
-    })
-    res.status(200).json({message:'Deleted Successfully'})
-})
 
 
 /**PromoCode */
