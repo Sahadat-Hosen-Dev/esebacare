@@ -41,7 +41,7 @@ const healthHubSchema= new Schema({
       payment: {
         service: {
           type: String,
-          enum: ['bKash', 'Nagad', 'Rocket'],
+          enum: ['bKash', 'Nagad', 'Rocket', 'Bank'],
         },
         number: {
           type: String,

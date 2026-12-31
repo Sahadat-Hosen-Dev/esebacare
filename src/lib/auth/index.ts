@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import defaults from "@src/config/defaults";
 import uploadOnCloudinary from "@src/infra/cloudinary";
 import logger from "@src/infra/logger";
 import { sendEmail } from "@src/infra/mail";
@@ -10,6 +11,7 @@ import promoCodeService from "@src/lib/promoCode";
 import tokenService from "@src/lib/token";
 import userService from "@src/lib/user";
 import {
+  AuthUser,
   ICompleteForcedResetInput,
   IForceResetInput,
   ILoginInput,
@@ -43,8 +45,26 @@ const toSession = (user: UserDocument, message: string) => ({
   token: tokenService.generateToken({ id: String(user._id) }),
 });
 
+const removeAccounts = async (ids: unknown[]) => {
+  if (!ids.length) return;
+
+  await Promise.all([
+    doctorService.removeProfiles(ids),
+    patientService.removeProfiles(ids),
+    healthHubService.removeProfiles(ids),
+    promoCodeService.removeByOwners(ids),
+    userService.removeMany(ids),
+  ]);
+};
+
 const register = async ({ username, credential, password, role, ...profile }: IRegisterInput) => {
   const data = profile as Record<string, unknown>;
+
+  if (await userService.findVerifiedByCredential(credential)) {
+    throw badRequest("Email already in use!", "credential");
+  }
+  // Registering again replaces the attempt that was never verified
+  await removeAccounts((await userService.findPendingByCredential(credential)).map((u) => u._id));
 
   if (role === "healthHub") {
     if (await healthHubService.existsByPharmacyReg(data.phanmacyReg)) {
@@ -53,13 +73,6 @@ const register = async ({ username, credential, password, role, ...profile }: IR
     if (await healthHubService.existsByNid(data.nid)) {
       throw badRequest("NID already exists", "nid");
     }
-  }
-
-  if (await userService.findVerifiedByCredential(credential)) {
-    throw badRequest("Email already in use!", "credential");
-  }
-  if ((await userService.findPendingByCredential(credential)).length > 3) {
-    throw badRequest("Too many attempts. Try again after 1 hour.");
   }
 
   const user = await userService.create({ username, credential, password, role: role as Role });
@@ -112,9 +125,8 @@ const completeRegistration = async (
 };
 
 const verifyOtp = async ({ credential, otp }: IVerifyOtpInput) => {
-  const [user, ...older] = await userService.findPendingByCredential(credential);
+  const [user] = await userService.findPendingByCredential(credential);
   if (!user) throw badRequest("User not found");
-  if (older.length) await userService.removeMany(older.map((item) => item._id));
 
   if (user.verificationCode !== Number(otp)) throw badRequest("Invalid OTP.");
   if (Date.now() > new Date(user.verificationCodeExpire ?? 0).getTime()) {
@@ -189,14 +201,15 @@ const forceResetPassword = async ({ id, tempPassword }: IPath & IForceResetInput
   await user.save();
 };
 
-const completeForcedReset = async ({ credential, newPassword }: ICompleteForcedResetInput) => {
-  const user = await userService.findByCredential(credential);
+const completeForcedReset = async ({ user: { _id }, newPassword }: ICompleteForcedResetInput & { user: AuthUser }) => {
+  const user = await userService.findById(String(_id));
   if (!user) throw error(404, "Not Found", "User not found");
+  if (!user.forcePasswordReset) throw badRequest("No password reset is required for this account");
 
   user.password = newPassword;
   user.forcePasswordReset = false;
   await user.save();
-  return user;
+  return toSession(user, "Password updated successfully.").user;
 };
 
 const setupAdmin = async (payload: ISetupAdminInput) => {
@@ -213,16 +226,8 @@ const seedAdmin = async (admin: Partial<ISetupAdminInput>) => {
 };
 
 const removeUnverifiedAccounts = async () => {
-  const ids = (await userService.findUnverified()).map((user) => user._id);
-  if (!ids.length) return;
-
-  await Promise.all([
-    doctorService.removeProfiles(ids),
-    patientService.removeProfiles(ids),
-    healthHubService.removeProfiles(ids),
-    promoCodeService.removeByOwners(ids),
-    userService.removeMany(ids),
-  ]);
+  const cutoff = new Date(Date.now() - defaults.unverifiedAccountTtlMs);
+  await removeAccounts((await userService.findUnverifiedBefore(cutoff)).map((u) => u._id));
 };
 
 const authService = {

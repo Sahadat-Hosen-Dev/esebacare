@@ -13,7 +13,7 @@ const profileFields = Object.fromEntries(
     "organization", "biography", "title", "bmdcNumber", "bmdcExpiryDate", "degrees", "speciality",
     "yearOfExperience", "designation", "schedule",
     "nid", "pharmacyName", "phanmacyReg", "country", "division", "district", "upazila", "category",
-    "description", "facilities", "service", "number", "phone", "status",
+    "description", "facilities", "service", "number", "phone",
   ].map((name) => [name, anyValue]),
 );
 
@@ -21,7 +21,8 @@ const registerSchema = z.object({
   username: fields,
   credential: fields,
   password: fields,
-  role: z.string().default("patient"),
+  // Admins are never created here
+  role: z.enum(["patient", "doctor", "healthHub"], "Invalid role").default("patient"),
   ...profileFields,
 });
 
@@ -44,7 +45,8 @@ const resetPasswordSchema = z.object({
 
 const forceResetPasswordSchema = z.object({ tempPassword: fields });
 
-const completeForcedResetSchema = z.object({ credential: fields, newPassword: fields });
+// The user comes from the token, so a `credential` sent by the client is ignored
+const completeForcedResetSchema = z.object({ newPassword: fields });
 
 const setupAdminSchema = z.object({ username: fields, credential: fields, password: fields });
 

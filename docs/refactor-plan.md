@@ -5,13 +5,14 @@ names, status codes and response shapes. Stored typos (`phanmacyReg`, `reference
 `panding`) stay. Each feature: tests on the old code, move, commit, then fix its security holes in a
 second commit.
 
-Layout: `src/{routes, api/v1/<f>/controllers, lib/<f>, model, types/<f>, validations/<f>}`. Old code
-is in `src/legacy/` and shrinks with each step.
+Layout: `src/{routes, api/v1/<f>/controllers, lib/<f>, model, types/<f>, validations/<f>, jobs}`. `auth` is
+the example to copy. `src/legacy/` holds the routes not yet moved and shrinks with each step. Moved files
+with `// @ts-nocheck` are typed when their feature is moved.
 
 | # | Feature | Depends on | Problems to fix | Status |
 |---|---|---|---|---|
 | 1 | Foundation | - | - | done |
-| 2 | auth | - | anyone can register as admin; any patient can set any password; cron deletes all unverified users; OTP from `Math.random`, no rate limit; query objects such as `{"$ne": null}` are accepted as `credential` | todo |
+| 2 | auth | - | anyone can register as admin; any patient can set any password; cron deletes all unverified users; OTP from `Math.random`, no rate limit; query objects such as `{"$ne": null}` are accepted as `credential` | done |
 | 3 | payment and booking | doctor, appointment models | fail/cancel need no login and delete the health hub; success is not verified; fee comes from the client; free booking gives 500 without `referenceHealhtHubID` | todo |
 | 4 | medicalRecord | appointment | no login on read or write | todo |
 | 5 | user | - | one database query per doctor | todo |
@@ -27,9 +28,20 @@ is in `src/legacy/` and shrinks with each step.
 
 ## Behaviour changes waiting for a decision
 - Tokens never expire. Adding an expiry logs users out.
+- A forced password reset works for patients only; an admin can set a temporary password on anyone.
+- Verification codes are stored unhashed.
 - Error responses with status 500 show internal messages. Proposed: a generic message.
 - A bad token gives 500. Proposed: 401. Check the frontend first.
 
 ## Changed in step 1
 - Express 5: an error in an async handler now answers 500. Before, it stopped the whole server.
 - `npm start` runs the build in `dist/`, so run `npm run build` first.
+
+## Changed in step 2
+- `register` accepts only patient, doctor and healthHub. A health hub always starts as pending.
+- A forced reset changes the logged-in user, and only when an admin asked for it. No password hash in the answer.
+- Registering again replaces an unverified attempt. Unverified accounts are removed after 1 hour.
+- Login, registration, verification and reset routes are rate limited. Behind a proxy, set `TRUST_PROXY`.
+- Asking for a password reset by phone answers 400 (before, no answer at all).
+- Health hubs can choose "Bank" as payment service (before, their profile was not saved).
+- Invalid input answers `{ message, field }`.

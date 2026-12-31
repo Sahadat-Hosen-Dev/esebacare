@@ -17,7 +17,8 @@ const findByResetToken = (resetPasswordToken: string) =>
 const findPendingByCredential = (credential: string) =>
   User.find({ credential, accountVerified: false }).sort({ createdAt: -1 });
 
-const findUnverified = () => User.find({ accountVerified: false });
+const findUnverifiedBefore = (date: Date) =>
+  User.find({ accountVerified: false, createdAt: { $lt: date } });
 
 const findAdmin = () => User.findOne({ role: "admin" });
 
@@ -34,7 +35,7 @@ const userService = {
   findVerifiedWithPassword,
   findByResetToken,
   findPendingByCredential,
-  findUnverified,
+  findUnverifiedBefore,
   findAdmin,
   create,
   removeMany,

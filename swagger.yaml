@@ -13,6 +13,148 @@ paths:
       summary: Check that the server is running
       responses:
         "200": { description: OK }
+  "/api/register":
+    post:
+      tags: [Auth]
+      summary: Register a patient, doctor or health hub. Doctors and hubs also send profile fields and images
+      requestBody:
+        required: true
+        content:
+          "multipart/form-data":
+            schema:
+              type: object
+              required: [username, credential, password]
+              properties:
+                username: { type: string }
+                credential: { type: string }
+                password: { type: string }
+      responses:
+        "200": { description: OK }
+        "400": { description: Invalid input, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/otp-verification":
+    post:
+      tags: [Auth]
+      summary: Verify a new account
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: object
+              required: [credential, otp]
+              properties:
+                credential: { type: string }
+                otp: { type: string }
+      responses:
+        "200": { description: OK }
+        "400": { description: Invalid input, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/login":
+    post:
+      tags: [Auth]
+      summary: Log in
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: object
+              required: [credential, password]
+              properties:
+                credential: { type: string }
+                password: { type: string }
+      responses:
+        "200": { description: OK }
+        "400": { description: Invalid input, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/forgotPassword":
+    post:
+      tags: [Auth]
+      summary: Email a password reset link
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: object
+              required: [credential]
+              properties:
+                credential: { type: string }
+      responses:
+        "200": { description: OK }
+        "400": { description: Invalid input, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/password/reset/{resetToken}":
+    put:
+      tags: [Auth]
+      summary: Set a new password with a reset link
+      parameters:
+        - { in: path, name: resetToken, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: object
+              required: [password, confirmPassword]
+              properties:
+                password: { type: string }
+                confirmPassword: { type: string }
+      responses:
+        "200": { description: OK }
+        "400": { description: Invalid input, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/users/completeForcedReset":
+    patch:
+      tags: [Auth]
+      summary: Replace a temporary password (patient)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: object
+              required: [newPassword]
+              properties:
+                newPassword: { type: string }
+      responses:
+        "200": { description: OK }
+        "400": { description: Invalid input, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/users/{id}/forceResetPassword":
+    patch:
+      tags: [Auth]
+      summary: Set a temporary password (admin)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: object
+              required: [tempPassword]
+              properties:
+                tempPassword: { type: string }
+      responses:
+        "200": { description: OK }
+        "400": { description: Invalid input, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/setupAdmin":
+    post:
+      tags: [Auth]
+      summary: Create another admin (admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: object
+              required: [username, credential, password]
+              properties:
+                username: { type: string }
+                credential: { type: string }
+                password: { type: string }
+      responses:
+        "201": { description: OK }
+        "400": { description: Invalid input, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }

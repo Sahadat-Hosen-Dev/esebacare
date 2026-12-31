@@ -18,7 +18,7 @@ const createProfile = async (userId: string, data: Record<string, unknown>, imag
     profile: images.profile ?? "",
     pharmacyImage: images.signature ?? "",
     payment: { service: data.service || "", number: data.number || "" },
-    status: data.status || "pending",
+    status: "pending", // only an admin may approve
   });
 };
 

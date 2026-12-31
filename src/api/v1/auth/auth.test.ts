@@ -1,3 +1,4 @@
+import bcrypt from "bcrypt";
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import { MongoMemoryServer } from "mongodb-memory-server";
@@ -8,6 +9,7 @@ import app from "@src/app";
 import uploadOnCloudinary from "@src/infra/cloudinary";
 import { sendEmail } from "@src/infra/mail";
 import { sendSms } from "@src/infra/sms";
+import authService from "@src/lib/auth";
 import Doctor from "@src/model/Doctor";
 import HealthHub from "@src/model/HealthHub";
 import Patient from "@src/model/Patient";
@@ -232,6 +234,7 @@ describe("forced reset and admin setup", () => {
       .patch("/api/users/completeForcedReset")
       .set("Authorization", `Bearer ${patient.token}`)
       .send({ credential: account.credential, newPassword: "newpass1" });
+    expect(done.body.user.password).toBeUndefined();
     expect(done.body).toMatchObject({ success: true, message: "Password updated successfully.", user: { role: "patient" } });
     expect((await login(account.credential, "newpass1")).body.user.forcePasswordReset).toBe(false);
   });
@@ -255,5 +258,92 @@ describe("forced reset and admin setup", () => {
     expect(created.body).toEqual({ message: "Admin created" });
     expect((await send()).body).toEqual({ message: "Already used this email." });
     expect((await request(app).post("/api/setupAdmin").send(body)).status).toBe(400);
+  });
+});
+
+describe("security", () => {
+  const otpFor = async (credential: string) => (await User.findOne({ credential }))!.verificationCode;
+
+  it.each(["admin", "superAdmin", ""])("refuses to register the role %j", async (role) => {
+    const res = await request(app).post("/api/register").send({ ...account, role });
+    expect(res.status).toBe(400);
+    expect(await User.countDocuments()).toBe(0);
+  });
+
+  it("registers a health hub as pending whatever the client asks, including a bank account", async () => {
+    await request(app)
+      .post("/api/register")
+      .send({ ...account, role: "healthHub", status: "approved", service: "Bank", phanmacyReg: "REG9", nid: "N9" })
+      .expect(200);
+    await vi.waitFor(async () => expect(await PromoCode.countDocuments({ code: "REG9" })).toBe(1));
+    expect(await HealthHub.findOne()).toMatchObject({ status: "pending", payment: { service: "Bank" } });
+  });
+
+  it("changes only the logged-in user's password in a forced reset", async () => {
+    await createUser({ credential: "admin@test.local", role: "admin" });
+    const patient = await createUser({ forcePasswordReset: true });
+    const res = await request(app)
+      .patch("/api/users/completeForcedReset")
+      .set("Authorization", `Bearer ${patient.token}`)
+      .send({ credential: "admin@test.local", newPassword: "hacked1" });
+    expect(res.status).toBe(200);
+    expect(res.body.user.password).toBeUndefined();
+    expect((await login("admin@test.local", "secret1")).status).toBe(200);
+    expect((await login(account.credential, "hacked1")).status).toBe(200);
+  });
+
+  it("refuses a forced reset that no admin asked for", async () => {
+    const { token } = await createUser();
+    const res = await request(app)
+      .patch("/api/users/completeForcedReset")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ newPassword: "newpass1" });
+    expect(res.status).toBe(400);
+  });
+
+  it("accepts only text as a credential", async () => {
+    await createUser();
+    const res = await request(app).post("/api/forgotPassword").send({ credential: { $ne: null } });
+    expect(res.status).toBe(400);
+    expect(sendEmail).not.toHaveBeenCalled();
+  });
+
+  it("lets a person who never verified register again", async () => {
+    await request(app).post("/api/register").send({ ...account, password: "first11" }).expect(200);
+    await vi.waitFor(async () => expect(await Patient.countDocuments()).toBe(1));
+    await request(app).post("/api/register").send(account).expect(200);
+    await vi.waitFor(async () => expect(await Patient.countDocuments()).toBe(1));
+    expect(await User.countDocuments()).toBe(1);
+
+    await request(app)
+      .post("/api/otp-verification")
+      .send({ credential: account.credential, otp: await otpFor(account.credential) })
+      .expect(200);
+    expect((await login(account.credential, account.password)).status).toBe(200);
+  });
+
+  it("removes only old unverified accounts", async () => {
+    await User.create({ credential: "new@test.local", password: "a" });
+    await User.create({ credential: "old@test.local", password: "a", createdAt: new Date(Date.now() - 2 * 3600_000) });
+    await createUser({ createdAt: new Date(0) });
+    await authService.removeUnverifiedAccounts();
+    expect((await User.find()).map((u) => u.credential).sort()).toEqual(["new@test.local", account.credential]);
+  });
+
+  it("hashes a password only when it changes", async () => {
+    const { user } = await createUser();
+    const hash = vi.spyOn(bcrypt, "hash");
+    user.username = "Other";
+    await user.save();
+    expect(hash).not.toHaveBeenCalled();
+    hash.mockRestore();
+  });
+
+  // Keep last: it uses up the limit for this route
+  it("limits how often a reset link can be requested", async () => {
+    const send = () => request(app).post("/api/forgotPassword").send({ credential: "x@test.local" });
+    let status = 0;
+    for (let i = 0; i < 6; i++) status = (await send()).status;
+    expect(status).toBe(429);
   });
 });

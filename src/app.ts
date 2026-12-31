@@ -8,6 +8,9 @@ const app = express();
 // Express 4 behaviour that the old routes rely on
 app.set("query parser", "extended");
 
+// Behind a reverse proxy, set to the number of proxies so rate limits see the real client
+app.set("trust proxy", Number(process.env.TRUST_PROXY) || 0);
+
 applyMiddleware(app);
 
 app.get("/health", (_req, res) => {

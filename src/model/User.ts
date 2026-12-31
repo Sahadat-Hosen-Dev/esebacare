@@ -19,10 +19,8 @@ const userSchema = new Schema<IUser, UserModel, IUserMethods>({
   forcePasswordReset: { type: Boolean, default: false },
 });
 
-userSchema.pre("save", async function (next) {
-  if (!this.isModified("password")) {
-    next();
-  }
+userSchema.pre("save", async function () {
+  if (!this.isModified("password")) return;
   this.password = await bcrypt.hash(this.password, 10);
 });
 
@@ -31,9 +29,7 @@ userSchema.methods.comparePassword = function (enteredPassword: string) {
 };
 
 userSchema.methods.generateVerificationCode = function () {
-  const firstDigit = Math.floor(Math.random() * 9) + 1;
-  const rest = Math.floor(Math.random() * 10000).toString().padStart(4, "0");
-  const code = Number(`${firstDigit}${rest}`);
+  const code = crypto.randomInt(10000, 100000);
 
   this.verificationCode = code;
   this.verificationCodeExpire = new Date(Date.now() + 10 * 60 * 1000);
