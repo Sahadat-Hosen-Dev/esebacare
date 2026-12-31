@@ -58,8 +58,6 @@ const as = (user: Account) => ({ Authorization: `Bearer ${user.token}` });
 const read = (id: string, user: Account = patient) => request(app).get(`/api/patient/${id}`).set(as(user));
 const update = (id: string, body: object, user: Account = patient) =>
   request(app).patch(`/api/patient/${id}`).set(as(user)).send(body);
-const removeProfile = (id: string, user: Account = patient) =>
-  request(app).delete(`/api/patients/${id}`).set(as(user));
 const removeAppointment = (id: string, body: object, user: Account = patient) =>
   request(app).patch(`/api/patientAppointment/${id}`).set(as(user)).send(body);
 const uploadImage = (id: string, user: Account = patient) =>
@@ -82,13 +80,6 @@ describe("the patient's own routes", () => {
     expect(res.body.message).toBe("Patient updated successfully");
     expect(res.body.updatedPatient.profile).toEqual({ firstName: "Pat", lastName: "Lee", age: 30, height: 5 });
     expect(res.body.updatedPatient.appointments).toHaveLength(1);
-  });
-
-  it("removes the profile", async () => {
-    const res = await removeProfile(patient.id);
-    expect(res.body).toEqual({ message: "Deleted Successfully" });
-    expect(await Patient.findById(patient.id)).toBeNull();
-    expect(await User.findById(patient.id)).not.toBeNull();
   });
 
   it("takes an appointment off the list and keeps a record of it", async () => {
@@ -114,7 +105,6 @@ describe("another patient", () => {
   it.each([
     ["read", () => read(patient.id, other)],
     ["change", () => update(patient.id, { firstName: "X" }, other)],
-    ["delete", () => removeProfile(patient.id, other)],
     ["remove an appointment from", () => removeAppointment(patient.id, { appointmentID: appointmentId }, other)],
     ["change the image of", () => uploadImage(patient.id, other)],
   ])("cannot %s this profile", async (_name, act) => {

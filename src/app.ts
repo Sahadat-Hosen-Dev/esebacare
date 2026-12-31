@@ -1,4 +1,5 @@
 import express from "express";
+import mongoose from "mongoose";
 import applyMiddleware from "@src/middleware";
 import errorHandler from "@src/middleware/errorHandler";
 import routes from "@src/routes";
@@ -14,6 +15,7 @@ app.set("trust proxy", Number(process.env.TRUST_PROXY) || 0);
 applyMiddleware(app);
 
 app.get("/health", (_req, res) => {
+  if (mongoose.connection.readyState !== 1) return void res.status(503).send("Database unavailable");
   res.send("Health is Good!");
 });
 

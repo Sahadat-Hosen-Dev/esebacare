@@ -3,7 +3,6 @@ import findRequested from "./findRequested";
 import findItemById from "./findItemById";
 import updateProfile from "./updateProfile";
 import updateSchedule from "./updateSchedule";
-import removeItem from "./removeItem";
 import removeAppointment from "./removeAppointment";
 import updateImage from "./updateImage";
 import updateSlotStatus from "./updateSlotStatus";
@@ -17,7 +16,6 @@ const doctorControllers = {
   findItemById,
   updateProfile,
   updateSchedule,
-  removeItem,
   removeAppointment,
   updateImage,
   updateSlotStatus,

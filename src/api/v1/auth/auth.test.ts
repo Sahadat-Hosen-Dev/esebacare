@@ -88,7 +88,7 @@ describe("POST /api/register", () => {
     await vi.waitFor(async () => expect(await Doctor.countDocuments()).toBe(1));
     const doctor = await Doctor.findOne();
     expect(doctor).toMatchObject({ firstName: "Dee", fee: 500, isValid: false, signature: "" });
-    expect(doctor!.profile).toContain("me.png");
+    expect(doctor!.profile).toMatch(/^http:\/\/cdn\.test\/.+\.png$/);
     expect(doctor!.schedule).toHaveLength(1);
     expect(uploadOnCloudinary).toHaveBeenCalledOnce();
   });

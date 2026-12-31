@@ -36,14 +36,6 @@ router.patch(
   doctorControllers.updateProfile as unknown as RequestHandler,
 );
 
-router.delete(
-  "/api/doctors/:id",
-  authenticate,
-  authorize(["doctor"]),
-  validate(sharedValidations.pathSchema, "params"),
-  doctorControllers.removeItem as unknown as RequestHandler,
-);
-
 router.patch(
   "/api/doctorSchedule/:id",
   authenticate,

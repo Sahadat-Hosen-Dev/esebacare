@@ -97,11 +97,6 @@ const setSchedule = async ({ id, user, schedule }: { id: string; user: AuthUser;
   return Doctor.findByIdAndUpdate(id, { $set: { schedule } }, { new: true });
 };
 
-const removeItem = async ({ id, user }: { id: string; user: AuthUser }) => {
-  assertOwner(id, user);
-  await Doctor.findByIdAndDelete(id);
-};
-
 const detachAppointment = async ({ id, user, appointmentID }: { id: string; user: AuthUser; appointmentID?: string }) => {
   assertOwner(id, user);
   await Doctor.findByIdAndUpdate(id, { $pull: { appointments: appointmentID } });
@@ -163,7 +158,6 @@ const doctorService = {
   findItemById,
   updateProfile,
   setSchedule,
-  removeItem,
   detachAppointment,
   updateImage,
   setSlotStatus,

@@ -1,25 +1,24 @@
-// @ts-nocheck -- old code, typed when its feature is moved
-import { v2 as cloudinary } from 'cloudinary';
-import fs from 'fs';
+import { v2 as cloudinary } from "cloudinary";
+import { unlink } from "fs/promises";
+import logger from "@src/infra/logger";
 
-cloudinary.config({ 
-    cloud_name:process.env.CLOUD_NAME, 
-    api_key:process.env.CLOUD_API_KEY, 
-    api_secret:process.env.CLOUD_API_SECRET
+cloudinary.config({
+  cloud_name: process.env.CLOUD_NAME,
+  api_key: process.env.CLOUD_API_KEY,
+  api_secret: process.env.CLOUD_API_SECRET,
 });
 
-const uploadOnCloudinary=async(localFilePath)=>{
-    try{
-        if(!localFilePath) return null
-        //upload the file on cloudinary
-        const response=await cloudinary.uploader.upload(localFilePath,{
-            resource_type:"auto"
-        })
-        fs.unlinkSync(localFilePath)
-        return response
-    }catch(error){
-        fs.unlinkSync(localFilePath) // remove the locally saved temporary file as the upload operation got failed
-        return null
-    }
-}
+/** Upload a received file and remove the local copy. Null if there is no file or the upload fails. */
+const uploadOnCloudinary = async (localFilePath?: string) => {
+  if (!localFilePath) return null;
+  try {
+    return await cloudinary.uploader.upload(localFilePath, { resource_type: "auto" });
+  } catch (e) {
+    logger.error("Cloudinary upload failed", e);
+    return null;
+  } finally {
+    await unlink(localFilePath).catch(() => undefined);
+  }
+};
+
 export default uploadOnCloudinary;

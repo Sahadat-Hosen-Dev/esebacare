@@ -1,24 +1,13 @@
-// @ts-nocheck -- old code, typed when its feature is moved
 import nodemailer from "nodemailer";
+import SMTPTransport from "nodemailer/lib/smtp-transport";
 
-const sendEmail=async({credential,subject,message})=>{
-    const transporter = nodemailer.createTransport({
-        host: process.env.SMTP_HOST,
-        service: process.env.SMTP_SERVICE,
-        port: process.env.SMTP_PORT,
-        auth: {
-          user: process.env.SMTP_MAIL,
-          pass: process.env.SMTP_PASSWORD,
-        },
-      });
-    
-      const options = {
-        from: process.env.SMTP_MAIL,
-        to: credential,
-        subject,
-        html: message,
-      };
-      await transporter.sendMail(options);
-}
+export const sendEmail = async ({ credential, subject, message }: { credential: string; subject: string; message: string }) => {
+  const transporter = nodemailer.createTransport({
+    host: process.env.SMTP_HOST,
+    service: process.env.SMTP_SERVICE,
+    port: Number(process.env.SMTP_PORT) || undefined,
+    auth: { user: process.env.SMTP_MAIL, pass: process.env.SMTP_PASSWORD },
+  } as SMTPTransport.Options);
 
-export { sendEmail };
+  await transporter.sendMail({ from: process.env.SMTP_MAIL, to: credential, subject, html: message });
+};

@@ -38,7 +38,7 @@ describe("foundation", () => {
 
   it.each([
     ["no token", undefined, 400, "Authentication failed"],
-    ["a bad token", "junk", 500, "jwt malformed"],
+    ["a bad token", "junk", 401, "Session expired. Please log in again"],
     ["a deleted user", tokenFor(new mongoose.Types.ObjectId()), 400, "Unauthorized"],
   ])("rejects %s as before", async (_name, token, status, message) => {
     const req = request(app).get("/api/users");

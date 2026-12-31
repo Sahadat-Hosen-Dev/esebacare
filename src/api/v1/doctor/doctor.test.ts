@@ -87,7 +87,6 @@ const removeAppointment = (user: Account = doctor) =>
   request(app).patch(`/api/doctorAppointment/${doctor.id}`).set(as(user)).send({ appointmentID: appointmentId });
 const uploadImage = (user: Account = doctor) =>
   request(app).patch(`/api/doctorImage/${doctor.id}`).set(as(user)).attach("image", Buffer.from("x"), "me.png");
-const removeProfile = (user: Account = doctor) => request(app).delete(`/api/doctors/${doctor.id}`).set(as(user));
 
 describe("public reads", () => {
   it("lists approved doctors", async () => {
@@ -152,11 +151,9 @@ describe("the doctor's own routes", () => {
     expect((await saved()).appointments).toHaveLength(0);
   });
 
-  it("saves the uploaded image and removes the profile", async () => {
+  it("saves the uploaded image", async () => {
     expect((await uploadImage()).body).toEqual({ message: "update successfully" });
     expect((await saved()).profile).toBe("http://cdn.test/me.png");
-    expect((await removeProfile()).body).toEqual({ message: "Deleted Successfully" });
-    expect(await Doctor.findById(doctor.id)).toBeNull();
   });
 });
 
@@ -170,7 +167,6 @@ describe("another doctor", () => {
     ["delete a slot", () => deleteSlot(slotID, other)],
     ["remove an appointment", () => removeAppointment(other)],
     ["change the image", () => uploadImage(other)],
-    ["delete the profile", () => removeProfile(other)],
   ])("cannot %s", async (_name, act) => {
     const before = (await saved()).toObject();
     expect((await act()).status).toBe(403);

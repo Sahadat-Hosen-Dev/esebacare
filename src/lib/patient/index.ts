@@ -47,11 +47,6 @@ const updateProfile = ({ id, user, profile }: { id: string; user: AuthUser; prof
   return Patient.findByIdAndUpdate(id, { $set: changes }, { new: true });
 };
 
-const removeItem = async ({ id, user }: { id: string; user: AuthUser }) => {
-  assertOwner(id, user);
-  await Patient.findByIdAndDelete(id);
-};
-
 /** Take an appointment off the patient's list and keep a record of it. */
 const detachAppointment = async ({ id, user, appointmentID }: { id: string; user: AuthUser; appointmentID: string }) => {
   assertOwner(id, user);
@@ -76,7 +71,6 @@ const updateImage = async ({ id, user, filePath }: { id: string; user: AuthUser;
 const patientService = {
   findItemById,
   updateProfile,
-  removeItem,
   detachAppointment,
   updateImage,
   createProfile,

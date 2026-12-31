@@ -353,16 +353,6 @@ paths:
       responses:
         "200": { description: OK }
         "403": { description: Another patient, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
-  "/api/patients/{id}":
-    delete:
-      tags: [Patient]
-      summary: Remove own profile (the login account stays)
-      security: [{ bearerAuth: [] }]
-      parameters:
-        - { in: path, name: id, required: true, schema: { type: string } }
-      responses:
-        "200": { description: OK }
-        "403": { description: Another patient, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
   "/api/patientAppointment/{id}":
     patch:
       tags: [Patient]
@@ -448,15 +438,6 @@ paths:
                 speciality: { type: string }
                 yearOfExperience: { type: string }
                 isValid: { type: string }
-      responses:
-        "200": { description: OK }
-        "403": { description: Not your profile, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
-    delete:
-      tags: [Doctor]
-      summary: Remove own profile
-      security: [{ bearerAuth: [] }]
-      parameters:
-        - { in: path, name: id, required: true, schema: { type: string } }
       responses:
         "200": { description: OK }
         "403": { description: Not your profile, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }

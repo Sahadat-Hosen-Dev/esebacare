@@ -1,13 +1,19 @@
-import jwt from "jsonwebtoken";
+import jwt, { SignOptions } from "jsonwebtoken";
 import { AuthPayload } from "@src/types/token";
+import error from "@src/utils/error";
 
 const secret = () => process.env.JWT_SECRET_KEY as string;
 
-// No expiry yet: adding one logs every user out (see docs/refactor-plan.md)
-const generateToken = (payload: AuthPayload): string => jwt.sign(payload, secret());
+const generateToken = (payload: AuthPayload): string =>
+  jwt.sign(payload, secret(), { expiresIn: (process.env.JWT_EXPIRES_IN || "7d") as SignOptions["expiresIn"] });
 
-// Throws the jsonwebtoken error as it is, so responses stay what the frontend gets today
-const verifyToken = (token: string): AuthPayload => jwt.verify(token, secret()) as AuthPayload;
+const verifyToken = (token: string): AuthPayload => {
+  try {
+    return jwt.verify(token, secret()) as AuthPayload;
+  } catch {
+    throw error(401, "Unauthorized", "Session expired. Please log in again");
+  }
+};
 
 const tokenService = { generateToken, verifyToken };
 
