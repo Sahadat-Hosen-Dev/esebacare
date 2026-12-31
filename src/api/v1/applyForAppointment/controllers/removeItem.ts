@@ -5,7 +5,7 @@ import { IPath } from "@src/types/common";
 
 const removeItem = async (req: Request<IPath> & { user?: AuthUser }, res: Response, next: NextFunction) => {
   try {
-    await reject(req.params.id);
+    await reject({ id: req.params.id, user: req.user! });
     res.status(200).json({ message: "Deleted Successfully" });
   } catch (e: unknown) {
     next(e);

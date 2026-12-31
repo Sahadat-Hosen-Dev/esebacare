@@ -145,42 +145,6 @@ router.delete('/api/medicinInstructions/:id',authenticate,authorize(['doctor']),
 })
 
 
-/**Apply for Appointment */
-router.post('/api/applyForAppointments',authenticate,authorize(['patient','healthHub']),async(req,res)=>{
-    const {date,patientName,doctorID,status,patientID}=req.body
-    const appointment= await Appointment.create({
-        patient:patientID,
-        doctor:doctorID
-    })
-    const applyForAppointment=await ApplyForAppointment.create({
-        date,
-        patientName,
-        doctorID,
-        appointmentID:appointment._id,
-        status
-    })
-    await Doctor.findByIdAndUpdate(doctorID,{
-        $push:{applyForAppointments:applyForAppointment._id}
-    },)
-
-
-    await Patient.findByIdAndUpdate(patientID,{
-        $push:{appointments:appointment._id}
-    })
-    res.status(200).json(applyForAppointment)
-})
-
-router.patch('/api/applyForAppointments/:id',authenticate,authorize(['doctor']),async(req,res)=>{
-    const {id}=req.params
-    const {status}=req.body
-    const updatedApply=await ApplyForAppointment.findByIdAndUpdate(id,{
-        $set:{status}
-    },{new:true})
-    res.status(200).json({message:'Updated Successfully'})
-})
-
-
-
 /**PromoCode */
 router.post('/api/promoCode',authenticate,authorize(['admin']),async(req,res,next)=>{
     const {creatorId,code,percentage,expiryDate,usageLimit}=req.body;

@@ -18,7 +18,7 @@ with `// @ts-nocheck` are typed when their feature is moved.
 | 5 | user | - | one database query per doctor | done |
 | 6 | patient | - | no owner check | done |
 | 7 | doctor | - | public list shows patient details; doctor can set own `isValid`; no owner check; monthly check never fails | done |
-| 8 | appointment, applyForAppointment | doctor, patient | no owner check | todo |
+| 8 | appointment, applyForAppointment | doctor, patient | no owner check | done |
 | 9 | prescription, medicinInstruction | appointment | no owner check | todo |
 | 10 | testRecommendation | appointment | no owner check | todo |
 | 11 | blog | - | upload errors crash the handler | todo |
@@ -76,3 +76,8 @@ with `// @ts-nocheck` are typed when their feature is moved.
 - The public doctor list has no identity or contact fields and empty appointment lists.
 - The monthly schedule check compares month and year. A missing slot answers 404. A missing `schedule` answers 400.
 - Doctor photo upload answers 400 without a file and 502 when the upload fails.
+
+## Changed in step 8
+- Appointments are visible to their patient, doctor and referring health hub; admins see all.
+- Only the appointment's doctor accepts, completes or turns down.
+- Removed: `POST /api/appointment`, `POST` and `PATCH /api/applyForAppointments` (bookings without payment).

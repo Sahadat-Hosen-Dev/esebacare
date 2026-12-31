@@ -71,3 +71,26 @@ describe("appointments", () => {
     expect(await Appointment.countDocuments()).toBe(0);
   });
 });
+
+describe("people who are not part of an appointment", () => {
+  it("see nothing and change nothing", async () => {
+    const stranger = await account("patient", "stranger");
+    const otherDoctor = await account("doctor", "otherDoctor");
+    const otherHub = await account("healthHub", "otherHub");
+    for (const user of [stranger, otherDoctor, otherHub]) {
+      expect((await list(user)).body).toEqual([]);
+      expect((await read(user)).status).toBe(403);
+    }
+    expect((await confirm(otherDoctor)).status).toBe(403);
+    expect((await complete(otherDoctor)).status).toBe(403);
+    expect((await reject(otherDoctor)).status).toBe(403);
+    expect((await saved()).status).toBe("panding");
+    expect(await ApplyForAppointment.countDocuments()).toBe(1);
+  });
+
+  it("cannot use the removed booking routes", async () => {
+    for (const url of ["/api/appointment", "/api/applyForAppointments"]) {
+      expect((await request(app).post(url).set(patient.auth).send({})).status).toBe(404);
+    }
+  });
+});

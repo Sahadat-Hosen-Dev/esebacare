@@ -572,6 +572,88 @@ paths:
       responses:
         "200": { description: OK }
         "403": { description: Not your profile, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/appointments":
+    get:
+      tags: [Appointment]
+      summary: Your appointments (admin: all)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+  "/api/appointments/{id}":
+    get:
+      tags: [Appointment]
+      summary: One appointment
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK }
+        "403": { description: Not your appointment, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+    patch:
+      tags: [Appointment]
+      summary: Accept a request (its doctor)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          "application/json":
+            schema:
+              type: object
+              properties:
+                date: { type: string }
+                time: { type: string }
+                googleMeetLink: { type: string }
+                reqApplyedID: { type: string }
+                status: { type: string }
+      responses:
+        "200": { description: OK }
+        "403": { description: Not your appointment, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+    delete:
+      tags: [Appointment]
+      summary: Delete (admin)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK }
+  "/api/appointments/status/{id}":
+    patch:
+      tags: [Appointment]
+      summary: Mark completed (its doctor)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK }
+        "403": { description: Not your appointment, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/appointments/referredPayment/{id}":
+    patch:
+      tags: [Appointment]
+      summary: Mark the referral paid (admin)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          "application/json":
+            schema:
+              type: object
+              properties:
+                referredPayment: { type: string }
+      responses:
+        "200": { description: OK }
+  "/api/applyForAppointments/{id}":
+    delete:
+      tags: [Appointment]
+      summary: Turn a request down (its doctor)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK }
+        "403": { description: Not your request, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Request not found, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }

@@ -60,12 +60,6 @@ describe("foundation", () => {
     expect(res.status).toBe(200);
   });
 
-  it("answers 500 instead of crashing when an old route throws", async () => {
-    // A malformed id makes this old handler throw
-    const res = await request(app).get("/api/appointments/bad").set("Authorization", `Bearer ${patientToken}`);
-    expect(res.status).toBe(500);
-    expect((await request(app).get("/health")).status).toBe(200);
-  });
 });
 
 describe("validate and errorHandler", () => {
@@ -77,7 +71,14 @@ describe("validate and errorHandler", () => {
   sample.post("/items", validate(z.object({ name: z.string() })), (req, res) => {
     res.json(req.body);
   });
+  sample.get("/boom", async () => {
+    throw new Error("boom");
+  });
   sample.use(errorHandler);
+
+  it("answers 500 when an async handler throws", async () => {
+    expect((await request(sample).get("/boom")).status).toBe(500);
+  });
 
   it("keeps parsed query values", async () => {
     expect((await request(sample).get("/list")).body).toEqual({ page: 1 });
