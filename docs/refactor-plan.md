@@ -15,7 +15,7 @@ with `// @ts-nocheck` are typed when their feature is moved.
 | 2 | auth | - | anyone can register as admin; any patient can set any password; cron deletes all unverified users; OTP from `Math.random`, no rate limit; query objects such as `{"$ne": null}` are accepted as `credential` | done |
 | 3 | payment and booking | doctor, appointment models | fail/cancel need no login and delete the health hub; success is not verified; fee comes from the client; free booking gives 500 without `referenceHealhtHubID` | done |
 | 4 | medicalRecord | appointment | no login on read or write | done |
-| 5 | user | - | one database query per doctor | todo |
+| 5 | user | - | one database query per doctor | done |
 | 6 | patient | - | no owner check | todo |
 | 7 | doctor | - | public list shows patient details; doctor can set own `isValid`; no owner check; monthly check never fails | todo |
 | 8 | appointment, applyForAppointment | doctor, patient | no owner check | todo |
@@ -59,3 +59,7 @@ with `// @ts-nocheck` are typed when their feature is moved.
 ## Changed in step 4
 - `/api/medicalRecord` needs a login. Patients and doctors read their own, admins all, health hubs get 403.
 - Only an admin adds a record by hand, for an appointment that exists.
+
+## Changed in step 5
+- An admin cannot delete their own account. Deleting a user removes all their promo codes.
+- The user list asks for approved doctors in one query. A malformed id answers 400.

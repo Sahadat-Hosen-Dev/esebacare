@@ -4,6 +4,7 @@ import patientService from "@src/lib/patient";
 import promoCodeService from "@src/lib/promoCode";
 import User from "@src/model/User";
 import { IUser } from "@src/types/auth";
+import error from "@src/utils/error";
 
 const findById = (id: string) => User.findById(id);
 
@@ -38,16 +39,15 @@ const findAllItems = async () => {
     "-password -resetPasswordToken -resetPasswordExpire -verificationCode -verificationCodeExpire",
   );
 
-  const listed = [];
-  for (const user of users) {
-    if (user.role === "doctor" && !(await doctorService.isApproved(user._id))) continue;
-    listed.push(user);
-  }
-  return listed;
+  const doctorIds = users.filter((user) => user.role === "doctor").map((user) => String(user._id));
+  const approved = new Set(await doctorService.findApprovedIds(doctorIds));
+  return users.filter((user) => user.role !== "doctor" || approved.has(String(user._id)));
 };
 
 /** Delete an account with its profile. Appointments and records stay as history. */
-const removeItem = async ({ id }: { id: string }) => {
+const removeItem = async ({ id, currentUserId }: { id: string; currentUserId: string }) => {
+  if (id === currentUserId) throw error(400, "Bad Request", "You cannot delete your own account");
+
   const user = await User.findById(id);
   if (user?.role === "patient") await patientService.removeProfiles([id]);
   if (user?.role === "doctor") await doctorService.removeProfiles([id]);

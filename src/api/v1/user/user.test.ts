@@ -95,3 +95,21 @@ describe("DELETE /api/users/:id", () => {
     expect(await User.findById(patient.id)).not.toBeNull();
   });
 });
+
+describe("delete safeguards", () => {
+  it("refuses to delete the admin's own account", async () => {
+    const res = await remove(admin.id);
+    expect(res.status).toBe(400);
+    expect(await User.findById(admin.id)).not.toBeNull();
+  });
+
+  it("removes every promo code of the deleted user", async () => {
+    await PromoCode.create({ creatorId: hub.id, code: "SECOND", percentage: 5 });
+    await remove(hub.id).expect(200);
+    expect(await PromoCode.countDocuments()).toBe(0);
+  });
+
+  it("answers 400 to a malformed id", async () => {
+    expect((await remove("bad")).status).toBe(400);
+  });
+});
