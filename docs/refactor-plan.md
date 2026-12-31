@@ -17,7 +17,7 @@ with `// @ts-nocheck` are typed when their feature is moved.
 | 4 | medicalRecord | appointment | no login on read or write | done |
 | 5 | user | - | one database query per doctor | done |
 | 6 | patient | - | no owner check | done |
-| 7 | doctor | - | public list shows patient details; doctor can set own `isValid`; no owner check; monthly check never fails | todo |
+| 7 | doctor | - | public list shows patient details; doctor can set own `isValid`; no owner check; monthly check never fails | done |
 | 8 | appointment, applyForAppointment | doctor, patient | no owner check | todo |
 | 9 | prescription, medicinInstruction | appointment | no owner check | todo |
 | 10 | testRecommendation | appointment | no owner check | todo |
@@ -27,6 +27,7 @@ with `// @ts-nocheck` are typed when their feature is moved.
 | 14 | Hardening | all | CORS, helmet, upload limits, shutdown, health check, unused code and packages, Mongoose 9, README, `npm audit` | todo |
 
 ## Behaviour changes waiting for a decision
+- `GET /api/doctors/:id` shows NID, phone and bookings to anyone. First fix `getDoctorById` in the frontend (`store/index.js`) to read the current token, then limit private data to the doctor and admins.
 - `DELETE /api/patients/:id` leaves the login account. The frontend does not call it; drop it in hardening?
 - Deleting an appointment leaves its medical record pointing to nothing. Decide in the appointment step.
 - Tokens never expire. Adding an expiry logs users out.
@@ -69,3 +70,9 @@ with `// @ts-nocheck` are typed when their feature is moved.
 - A patient can only read and change their own profile (403 otherwise).
 - Removing an appointment keeps a record only if it was on your list.
 - Image upload answers 400 without a file and 502 when the upload fails.
+
+## Changed in step 7
+- A doctor only changes their own profile, schedule, slots, appointment list and photo (403). Only an admin sets `isValid`.
+- The public doctor list has no identity or contact fields and empty appointment lists.
+- The monthly schedule check compares month and year. A missing slot answers 404. A missing `schedule` answers 400.
+- Doctor photo upload answers 400 without a file and 502 when the upload fails.

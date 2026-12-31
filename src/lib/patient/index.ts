@@ -1,10 +1,9 @@
-import { unlink } from "fs/promises";
 import imageService from "@src/lib/image";
 import medicalRecordService from "@src/lib/medicalRecord";
 import Patient from "@src/model/Patient";
 import { AuthUser } from "@src/types/auth";
 import { IProfileInput } from "@src/types/patient";
-import error from "@src/utils/error";
+import assertOwner from "@src/utils/assertOwner";
 
 const createProfile = async (userId: string) => {
   await Patient.create({ _id: userId, image: "" });
@@ -28,11 +27,6 @@ const setPromoCode = async (id: unknown, appliedPromoCode: string) => {
 
 const findPromoCode = async (id: unknown): Promise<string | undefined> =>
   (await Patient.findById(id))?.appliedPromoCode ?? undefined;
-
-/** A patient may only work with their own profile. */
-const assertOwner = (id: string, user: AuthUser) => {
-  if (String(user._id) !== id) throw error(403, "Forbidden", "Permission Denied");
-};
 
 const findItemById = ({ id, user }: { id: string; user: AuthUser }) => {
   assertOwner(id, user);
@@ -70,9 +64,8 @@ const detachAppointment = async ({ id, user, appointmentID }: { id: string; user
 };
 
 const updateImage = async ({ id, user, filePath }: { id: string; user: AuthUser; filePath?: string }) => {
-  if (!filePath) throw error(400, "Bad Request", "Image is required", "image");
   if (String(user._id) !== id) {
-    await unlink(filePath).catch(() => undefined);
+    await imageService.discard(filePath);
     assertOwner(id, user);
   }
 

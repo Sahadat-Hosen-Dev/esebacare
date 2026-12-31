@@ -397,6 +397,181 @@ paths:
       responses:
         "200": { description: OK }
         "403": { description: Another patient, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/doctors":
+    get:
+      tags: [Doctor]
+      summary: Approved doctors, public fields only
+      responses:
+        "200": { description: OK }
+  "/api/doctors/requested":
+    get:
+      tags: [Doctor]
+      summary: Doctors awaiting approval (admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+  "/api/doctors/{id}":
+    get:
+      tags: [Doctor]
+      summary: One doctor with appointments
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK }
+    patch:
+      tags: [Doctor]
+      summary: Change a profile (own, or admin; only admin sets isValid)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          "application/json":
+            schema:
+              type: object
+              properties:
+                firstName: { type: string }
+                lastName: { type: string }
+                dateOfBirth: { type: string }
+                mobile: { type: string }
+                nidOrPassport: { type: string }
+                nationality: { type: string }
+                gender: { type: string }
+                fee: { type: string }
+                organization: { type: string }
+                biography: { type: string }
+                address: { type: string }
+                title: { type: string }
+                bmdcNumber: { type: string }
+                bmdcExpiryDate: { type: string }
+                degrees: { type: string }
+                speciality: { type: string }
+                yearOfExperience: { type: string }
+                isValid: { type: string }
+      responses:
+        "200": { description: OK }
+        "403": { description: Not your profile, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+    delete:
+      tags: [Doctor]
+      summary: Remove own profile
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK }
+        "403": { description: Not your profile, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/doctorSchedule/{id}":
+    patch:
+      tags: [Doctor]
+      summary: Set this month's schedule
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          "application/json":
+            schema:
+              type: object
+              properties:
+                schedule: { type: array, items: { type: object } }
+      responses:
+        "200": { description: OK }
+        "400": { description: Already set this month, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: Not your profile, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/doctorScheduleSlotStatus":
+    patch:
+      tags: [Doctor]
+      summary: Change a slot
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          "application/json":
+            schema:
+              type: object
+              properties:
+                doctorID: { type: string }
+                scheduleID: { type: string }
+                slotID: { type: string }
+                time: { type: string }
+                status: { type: string }
+      responses:
+        "200": { description: OK }
+        "403": { description: Not your profile, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/doctorScheduleStatus":
+    patch:
+      tags: [Doctor]
+      summary: Change a day
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          "application/json":
+            schema:
+              type: object
+              properties:
+                doctorID: { type: string }
+                scheduleID: { type: string }
+                status: { type: string }
+      responses:
+        "200": { description: OK }
+        "403": { description: Not your profile, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/doctors/{id}/schedule/{scheduleID}":
+    patch:
+      tags: [Doctor]
+      summary: Add a slot
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+        - { in: path, name: scheduleID, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK }
+        "403": { description: Not your profile, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/doctors/{id}/schedule/{scheduleID}/slot/{slotID}":
+    delete:
+      tags: [Doctor]
+      summary: Delete a slot
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+        - { in: path, name: scheduleID, required: true, schema: { type: string } }
+        - { in: path, name: slotID, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK }
+        "403": { description: Not your profile, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Slot not found, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/doctorAppointment/{id}":
+    patch:
+      tags: [Doctor]
+      summary: Take an appointment off your list
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          "application/json":
+            schema:
+              type: object
+              properties:
+                appointmentID: { type: string }
+      responses:
+        "200": { description: OK }
+        "403": { description: Not your profile, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/doctorImage/{id}":
+    patch:
+      tags: [Doctor]
+      summary: Change own photo
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          "multipart/form-data":
+            schema:
+              type: object
+              properties:
+                image: { type: string, format: binary }
+      responses:
+        "200": { description: OK }
+        "403": { description: Not your profile, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }

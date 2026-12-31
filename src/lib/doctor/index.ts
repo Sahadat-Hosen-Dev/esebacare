@@ -2,7 +2,9 @@ import { format } from "date-fns";
 import { Types } from "mongoose";
 import imageService from "@src/lib/image";
 import Doctor from "@src/model/Doctor";
+import { AuthUser } from "@src/types/auth";
 import { IDoctorProfileInput, IScheduleStatusInput, ISlotStatusInput } from "@src/types/doctor";
+import assertOwner from "@src/utils/assertOwner";
 import error from "@src/utils/error";
 import { IUploadedFiles } from "@src/types/auth";
 import { ISlot } from "@src/types/payment";
@@ -53,13 +55,11 @@ const findAvailableSlotFee = async ({ doctorID, scheduleID, slotID }: ISlot): Pr
   return slot?.status === "available" ? (doctor!.fee ?? null) : null;
 };
 
-const findAllItems = () =>
-  Doctor.find({ isValid: true })
-    .populate("applyForAppointments")
-    .populate({
-      path: "appointments",
-      populate: [{ path: "testRecommendation" }, { path: "prescription", populate: "medicinInstructions" }],
-    });
+/** The public list: no identity documents, contact details or patients' bookings. */
+const findAllItems = async () => {
+  const doctors = await Doctor.find({ isValid: true }).select("-nidOrPassport -mobile -dateOfBirth -document -signature -address").lean();
+  return doctors.map((doctor) => ({ ...doctor, appointments: [], applyForAppointments: [] }));
+};
 
 /** Unapproved doctors among the given (verified) accounts. */
 const findRequested = (userIds: unknown[]) => Doctor.find({ isValid: false, _id: { $in: userIds } });
@@ -77,34 +77,46 @@ const findItemById = (id: string) =>
       ],
     });
 
-const updateProfile = (id: string, profile: IDoctorProfileInput) =>
-  Doctor.findByIdAndUpdate(id, { $set: profile as object }, { new: true });
+/** Doctors edit their own profile; only an admin can approve it. */
+const updateProfile = ({ id, user, profile }: { id: string; user: AuthUser; profile: IDoctorProfileInput }) => {
+  const { isValid, ...changes } = profile;
+  if (user.role !== "admin") assertOwner(id, user);
+  const update = user.role === "admin" ? { ...changes, isValid } : changes;
+  return Doctor.findByIdAndUpdate(id, { $set: update as object }, { new: true });
+};
 
-const setSchedule = async (id: string, schedule: unknown[]) => {
+const setSchedule = async ({ id, user, schedule }: { id: string; user: AuthUser; schedule: unknown[] }) => {
+  assertOwner(id, user);
   const doctor = await Doctor.findById(id);
   const scheduleDate = doctor?.schedule[0]?.date;
 
-  if (scheduleDate && format(scheduleDate, "M") === format(new Date(), "M")) {
+  if (scheduleDate && format(scheduleDate, "yyyy-M") === format(new Date(), "yyyy-M")) {
     throw error(400, "Bad Request", "Schedule already updated for this month");
   }
 
   return Doctor.findByIdAndUpdate(id, { $set: { schedule } }, { new: true });
 };
 
-const removeItem = async (id: string) => {
+const removeItem = async ({ id, user }: { id: string; user: AuthUser }) => {
+  assertOwner(id, user);
   await Doctor.findByIdAndDelete(id);
 };
 
-const detachAppointment = async (id: string, appointmentId?: string) => {
-  await Doctor.findByIdAndUpdate(id, { $pull: { appointments: appointmentId } });
+const detachAppointment = async ({ id, user, appointmentID }: { id: string; user: AuthUser; appointmentID?: string }) => {
+  assertOwner(id, user);
+  await Doctor.findByIdAndUpdate(id, { $pull: { appointments: appointmentID } });
 };
 
-const updateImage = async (id: string, filePath?: string) => {
+const updateImage = async ({ id, user, filePath }: { id: string; user: AuthUser; filePath?: string }) => {
+  if (String(user._id) !== id) await imageService.discard(filePath);
+  assertOwner(id, user);
+
   const profile = await imageService.upload(filePath);
   await Doctor.findByIdAndUpdate(id, { $set: { profile } });
 };
 
-const setSlotStatus = async ({ doctorID, scheduleID, slotID, time, status }: ISlotStatusInput) => {
+const setSlotStatus = async ({ user, doctorID, scheduleID, slotID, time, status }: ISlotStatusInput & { user: AuthUser }) => {
+  assertOwner(doctorID, user);
   const result = await Doctor.updateOne(
     { _id: doctorID, "schedule._id": scheduleID, "schedule.slots._id": slotID },
     { $set: { "schedule.$[schedule].slots.$[slot].status": status, "schedule.$[schedule].slots.$[slot].time": time } },
@@ -113,7 +125,8 @@ const setSlotStatus = async ({ doctorID, scheduleID, slotID, time, status }: ISl
   return result.modifiedCount > 0;
 };
 
-const setScheduleStatus = async ({ doctorID, scheduleID, status }: IScheduleStatusInput) => {
+const setScheduleStatus = async ({ user, doctorID, scheduleID, status }: IScheduleStatusInput & { user: AuthUser }) => {
+  assertOwner(doctorID, user);
   const result = await Doctor.updateOne(
     { _id: doctorID, "schedule._id": scheduleID },
     { $set: { "schedule.$[schedule].status": status } },
@@ -122,18 +135,21 @@ const setScheduleStatus = async ({ doctorID, scheduleID, status }: IScheduleStat
   return result.modifiedCount > 0;
 };
 
-const addSlot = async (id: string, scheduleID: string) => {
+const addSlot = async ({ id, user, scheduleID }: { id: string; user: AuthUser; scheduleID: string }) => {
+  assertOwner(id, user);
   await Doctor.updateOne(
     { _id: id, "schedule._id": scheduleID },
     { $push: { "schedule.$.slots": { _id: new Types.ObjectId(), time: "0:00 AM", status: "unavailable" } } },
   );
 };
 
-const removeSlot = async (id: string, scheduleID: string, slotID: string) => {
-  await Doctor.updateOne(
-    { _id: id, "schedule._id": scheduleID },
-    { $pull: { "schedule.$.slots": { _id: slotID } } },
-  );
+const removeSlot = async ({ id, user, scheduleID, slotID }: { id: string; user: AuthUser; scheduleID: string; slotID: string }) => {
+  assertOwner(id, user);
+  const doctor = await Doctor.findById(id);
+  if (!doctor?.schedule.id(scheduleID)?.slots.id(slotID)) {
+    throw error(404, "Not Found", "Slot or schedule not found");
+  }
+  await Doctor.updateOne({ _id: id, "schedule._id": scheduleID }, { $pull: { "schedule.$.slots": { _id: slotID } } });
 };
 
 const doctorService = {

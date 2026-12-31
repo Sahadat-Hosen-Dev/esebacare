@@ -96,6 +96,10 @@ describe("public reads", () => {
     expect(res.body).toHaveLength(1);
     expect(res.body[0]).toMatchObject({ _id: doctor.id, firstName: "Dee", fee: 500, isValid: true });
     expect(res.body[0].schedule[0].slots).toHaveLength(1);
+    expect(res.body[0]).toMatchObject({ appointments: [], applyForAppointments: [] });
+    for (const field of ["nidOrPassport", "mobile", "dateOfBirth", "document", "signature", "address"]) {
+      expect(res.body[0]).not.toHaveProperty(field);
+    }
   });
 
   it("reads one doctor with appointments filled in", async () => {
@@ -153,5 +157,43 @@ describe("the doctor's own routes", () => {
     expect((await saved()).profile).toBe("http://cdn.test/me.png");
     expect((await removeProfile()).body).toEqual({ message: "Deleted Successfully" });
     expect(await Doctor.findById(doctor.id)).toBeNull();
+  });
+});
+
+describe("another doctor", () => {
+  it.each([
+    ["change the profile", () => update({ fee: 1 }, other)],
+    ["set the schedule", () => setSchedule(month(), other)],
+    ["change the schedule status", () => scheduleStatus(other)],
+    ["change a slot", () => slotStatus(other)],
+    ["add a slot", () => addSlot(other)],
+    ["delete a slot", () => deleteSlot(slotID, other)],
+    ["remove an appointment", () => removeAppointment(other)],
+    ["change the image", () => uploadImage(other)],
+    ["delete the profile", () => removeProfile(other)],
+  ])("cannot %s", async (_name, act) => {
+    const before = (await saved()).toObject();
+    expect((await act()).status).toBe(403);
+    expect((await saved()).toObject()).toEqual(before);
+    expect(uploadOnCloudinary).not.toHaveBeenCalled();
+  });
+
+  it("cannot be a patient removing an appointment either", async () => {
+    expect((await removeAppointment(patient)).status).toBe(403);
+  });
+});
+
+describe("safeguards", () => {
+  it("lets only an admin approve, and ignores protected fields", async () => {
+    await Doctor.updateOne({ _id: doctor.id }, { isValid: false });
+    await update({ isValid: "true", appointments: [], _id: other.id }).expect(200);
+    expect(await saved()).toMatchObject({ isValid: false });
+    expect((await saved()).appointments).toHaveLength(1);
+  });
+
+  it("answers 404 for a slot that does not exist and 400 for a bad id", async () => {
+    expect((await deleteSlot(String(new mongoose.Types.ObjectId()))).status).toBe(404);
+    expect((await deleteSlot("bad")).status).toBe(400);
+    expect((await request(app).get("/api/doctors/bad")).status).toBe(400);
   });
 });

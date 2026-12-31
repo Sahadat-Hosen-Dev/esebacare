@@ -1,3 +1,4 @@
+import { unlink } from "fs/promises";
 import uploadOnCloudinary from "@src/infra/cloudinary";
 import error from "@src/utils/error";
 
@@ -10,6 +11,11 @@ const upload = async (filePath?: string): Promise<string> => {
   return response.url;
 };
 
-const imageService = { upload };
+/** Remove a received file that will not be uploaded. */
+const discard = async (filePath?: string) => {
+  if (filePath) await unlink(filePath).catch(() => undefined);
+};
+
+const imageService = { upload, discard };
 
 export default imageService;
