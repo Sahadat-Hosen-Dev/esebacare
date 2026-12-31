@@ -14,7 +14,7 @@ with `// @ts-nocheck` are typed when their feature is moved.
 | 1 | Foundation | - | - | done |
 | 2 | auth | - | anyone can register as admin; any patient can set any password; cron deletes all unverified users; OTP from `Math.random`, no rate limit; query objects such as `{"$ne": null}` are accepted as `credential` | done |
 | 3 | payment and booking | doctor, appointment models | fail/cancel need no login and delete the health hub; success is not verified; fee comes from the client; free booking gives 500 without `referenceHealhtHubID` | done |
-| 4 | medicalRecord | appointment | no login on read or write | todo |
+| 4 | medicalRecord | appointment | no login on read or write | done |
 | 5 | user | - | one database query per doctor | todo |
 | 6 | patient | - | no owner check | todo |
 | 7 | doctor | - | public list shows patient details; doctor can set own `isValid`; no owner check; monthly check never fails | todo |
@@ -27,6 +27,7 @@ with `// @ts-nocheck` are typed when their feature is moved.
 | 14 | Hardening | all | CORS, helmet, upload limits, shutdown, health check, unused code and packages, Mongoose 9, README, `npm audit` | todo |
 
 ## Behaviour changes waiting for a decision
+- Deleting an appointment leaves its medical record pointing to nothing. Decide in the appointment step.
 - Tokens never expire. Adding an expiry logs users out.
 - A forced password reset works for patients only; an admin can set a temporary password on anyone.
 - Verification codes are stored unhashed.
@@ -54,3 +55,7 @@ with `// @ts-nocheck` are typed when their feature is moved.
 - `promoCodeValidate` no longer sends the code owner's password hash.
 - New fields: `Appointment.scheduleID`, `Appointment.slotID`, `Patient.appliedPromoCode`.
 - A payment started before this deploy is confirmed, but its slot is not marked booked.
+
+## Changed in step 4
+- `/api/medicalRecord` needs a login. Patients and doctors read their own, admins all, health hubs get 403.
+- Only an admin adds a record by hand, for an appointment that exists.

@@ -1,4 +1,8 @@
+import appointmentService from "@src/lib/appointment";
 import MedicalRecord from "@src/model/MedicalRecord";
+import { AuthUser } from "@src/types/auth";
+import { IMedicalRecordInput } from "@src/types/medicalRecord";
+import error from "@src/utils/error";
 
 const populate = {
   path: "medicalRecord",
@@ -10,10 +14,25 @@ const populate = {
   ],
 };
 
-const create = (appointmentId: unknown) => MedicalRecord.create({ medicalRecord: appointmentId });
+/** Keep a record of an appointment that is being removed from someone's list. */
+const archive = (appointmentId: unknown) => MedicalRecord.create({ medicalRecord: appointmentId });
 
-const findAllItems = () => MedicalRecord.find().populate(populate);
+const create = async ({ appointmentID }: IMedicalRecordInput) => {
+  if (!(await appointmentService.exists(appointmentID))) {
+    throw error(404, "Not Found", "Appointment not found");
+  }
+  return archive(appointmentID);
+};
 
-const medicalRecordService = { create, findAllItems };
+/** Admins see every record; patients and doctors only those of their own appointments. */
+const findAllItems = async ({ _id, role }: AuthUser) => {
+  if (role === "admin") return MedicalRecord.find().populate(populate);
+  if (role !== "patient" && role !== "doctor") throw error(403, "Forbidden", "Permission Denied");
+
+  const ids = await appointmentService.findIdsByParticipant(role, String(_id));
+  return MedicalRecord.find({ medicalRecord: { $in: ids } }).populate(populate);
+};
+
+const medicalRecordService = { archive, create, findAllItems };
 
 export default medicalRecordService;

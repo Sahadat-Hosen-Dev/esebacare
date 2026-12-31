@@ -86,3 +86,39 @@ describe("/api/medicalRecord", () => {
     });
   });
 });
+
+describe("access", () => {
+  let otherId: string;
+
+  beforeEach(async () => {
+    otherId = await appointmentFor(otherPatient.id, otherDoctor.id);
+    await MedicalRecord.create([{ medicalRecord: appointmentId }, { medicalRecord: otherId }]);
+  });
+
+  const appointmentsSeenBy = async (user: Account) =>
+    (await read(user).expect(200)).body.map((record: any) => record.medicalRecord._id);
+
+  it("shows patients and doctors only their own records, and admins all", async () => {
+    expect(await appointmentsSeenBy(patient)).toEqual([appointmentId]);
+    expect(await appointmentsSeenBy(doctor)).toEqual([appointmentId]);
+    expect(await appointmentsSeenBy(otherPatient)).toEqual([otherId]);
+    expect(await appointmentsSeenBy(otherDoctor)).toEqual([otherId]);
+    expect(await appointmentsSeenBy(admin)).toHaveLength(2);
+  });
+
+  it("refuses visitors and health hubs", async () => {
+    expect((await request(app).get("/api/medicalRecord")).status).toBe(400);
+    expect((await request(app).post("/api/medicalRecord").send({ appointmentID: appointmentId })).status).toBe(400);
+    expect((await read(hub)).status).toBe(403);
+  });
+
+  it("lets only an admin add a record, for an appointment that exists", async () => {
+    for (const user of [patient, doctor, hub]) {
+      expect((await add(user, { appointmentID: appointmentId })).status).toBe(403);
+    }
+    expect((await add(admin, {})).status).toBe(400);
+    expect((await add(admin, { appointmentID: "bad" })).status).toBe(400);
+    expect((await add(admin, { appointmentID: String(new mongoose.Types.ObjectId()) })).status).toBe(404);
+    expect(await MedicalRecord.countDocuments()).toBe(2);
+  });
+});

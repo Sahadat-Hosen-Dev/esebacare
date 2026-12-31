@@ -116,7 +116,7 @@ router.patch('/api/patientAppointment/:id',authenticate,authorize(['patient']),a
     },{new:true})
 
     if(updatedAppointment){
-        await medicalRecordService.create(appointmentID)
+        await medicalRecordService.archive(appointmentID)
     }
 
     /**If permanently delete Appointment */
@@ -408,7 +408,7 @@ router.delete('/api/appointments/:id',authenticate,authorize(['admin']),async(re
     const deletedAppointment=await Appointment.findByIdAndDelete(id)
     res.status(200).json({message:"Deleted Successfully!"})
     if(deletedAppointment){
-        await medicalRecordService.create(id)
+        await medicalRecordService.archive(id)
     }
 })
 

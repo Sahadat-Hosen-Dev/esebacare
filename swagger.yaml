@@ -275,6 +275,31 @@ paths:
       responses:
         "200": { description: OK }
         "400": { description: Invalid input, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+  "/api/medicalRecord":
+    get:
+      tags: [MedicalRecord]
+      summary: Records of your own appointments (patient, doctor) or all of them (admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+        "403": { description: Not allowed, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+    post:
+      tags: [MedicalRecord]
+      summary: Add a record for an appointment (admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: object
+              required: [appointmentID]
+              properties:
+                appointmentID: { type: string }
+      responses:
+        "200": { description: OK }
+        "400": { description: Invalid input, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Appointment not found, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } }
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
