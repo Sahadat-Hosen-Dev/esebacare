@@ -1,0 +1,25 @@
+openapi: 3.0.0
+info:
+  version: "1.0.0"
+  title: "Digital Hospital API"
+  description: Each feature is documented here when it is moved to the new layout.
+servers:
+  - description: Dev
+    url: "http://localhost:5000"
+paths:
+  "/health":
+    get:
+      tags: [Health]
+      summary: Check that the server is running
+      responses:
+        "200": { description: OK }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    Error:
+      type: object
+      properties:
+        message: { type: string }
+        field: { type: string, description: Invalid input only }
+      required: [message]
