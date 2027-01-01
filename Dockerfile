@@ -5,18 +5,18 @@ WORKDIR /app
 
 COPY package*.json ./
 
-# Install dependencies for TypeScript compilation
+# Install production and development dependencies
 RUN npm ci
 
 COPY . .
 
-# Compile TypeScript
+# Compile TypeScript and resolve aliases
 RUN npm run build
 
-# Keep production dependencies only
+# Remove development dependencies after compilation
 RUN npm prune --omit=dev
 
-# Cloudinary/local upload directory permissions
+# Create upload directory
 RUN mkdir -p /app/src/uploads \
     && chown -R node:node /app
 
@@ -24,4 +24,4 @@ EXPOSE 5000
 
 USER node
 
-CMD ["node", "dist/index.js"]
+CMD ["npm", "start"]
