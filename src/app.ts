@@ -15,8 +15,9 @@ app.set("trust proxy", Number(process.env.TRUST_PROXY) || 0);
 applyMiddleware(app);
 
 app.get("/health", (_req, res) => {
-  if (mongoose.connection.readyState !== 1) return void res.status(503).send("Database unavailable");
-  res.send("Health is Good!");
+  if (mongoose.connection.readyState !== 1)
+    return void res.status(503).send("Database unavailable");
+  res.send("Health is Good! now your api works.");
 });
 
 app.use(routes);
