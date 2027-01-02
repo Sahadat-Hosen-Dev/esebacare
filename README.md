@@ -84,7 +84,7 @@ The platform is built, and we are looking for investors to help us launch it.
 
 **Possible revenue sources (proposed):** a service fee on each paid appointment, partnerships with Health Hubs and pharmacies, and partnerships with diagnostic centres.
 
-**Contact:** Sahadat Hosen, [sahadathosen.dev@gmail.com]
+**Contact:** Sahadat Hosen, sahadathosen.dev@gmail.com
 
 ---
 
