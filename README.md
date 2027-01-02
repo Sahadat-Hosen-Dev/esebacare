@@ -33,13 +33,13 @@ People who cannot use the platform themselves can visit a **Health Hub**, a regi
 
 ## Benefits
 
-| Who | Benefit |
-|---|---|
-| **Patients** | Advice from home, less travel and hassle, saved time and money, prescriptions kept online |
-| **Rural families** | Help through a nearby Health Hub, even without a smartphone of their own |
-| **Doctors** | Reach more patients and manage their own schedule |
-| **Local pharmacies** | Become a Health Hub, serve their community and earn from referrals |
-| **Community** | Earlier advice for small problems, and less crowding at hospitals |
+| Who                  | Benefit                                                                                   |
+| -------------------- | ----------------------------------------------------------------------------------------- |
+| **Patients**         | Advice from home, less travel and hassle, saved time and money, prescriptions kept online |
+| **Rural families**   | Help through a nearby Health Hub, even without a smartphone of their own                  |
+| **Doctors**          | Reach more patients and manage their own schedule                                         |
+| **Local pharmacies** | Become a Health Hub, serve their community and earn from referrals                        |
+| **Community**        | Earlier advice for small problems, and less crowding at hospitals                         |
 
 ## Features
 
@@ -84,7 +84,7 @@ The platform is built, and we are looking for investors to help us launch it.
 
 **Possible revenue sources (proposed):** a service fee on each paid appointment, partnerships with Health Hubs and pharmacies, and partnerships with diagnostic centres.
 
-**Contact:** Sahadat Hosen, [your email], [your phone number]
+**Contact:** Sahadat Hosen, [sahadathosen.dev@gmail.com]
 
 ---
 
